@@ -1,0 +1,113 @@
+# AI Development Rules, API Contracts & Skills — e.Obs
+
+Dokumen ini adalah **pedoman wajib bagi AI Assistant** saat membaca, memodifikasi, atau menambahkan fitur baru di proyek **e.Obs**.
+
+---
+
+## 1. Aturan Keras (Hard Rules)
+
+1. **Jangan pernah menaruh secret/URL backend di `index.html`**:
+   - Dilarang menaruh URL `https://script.google.com/macros/s/.../exec` atau `GROQ_API_KEY` di client-side (`index.html`, `sw.js`).
+   - Semua panggilan API client wajib melalui `SCRIPT_URL = '/api/gateway'`.
+2. **Jangan merusak mekanisme Caching & Optimistic UI**:
+   - Semua operasi tulis di `code.js` (`doPost`) **wajib** memanggil `invalidateFeedCache()` setelah `SpreadsheetApp.flush()` jika `res.status === 'Success'`.
+   - `CacheService.getScriptCache()` memiliki batas **100 KB per key**; selalu pertahankan mekanisme chunking (`FEED_CACHE_CHUNK_SIZE = 90000`).
+   - Di `index.html`, mutasi lokal wajib memperbarui `allFeedData`, `obsDB` (via `saveFeedToCache`), dan `pendingLocalMutations` dengan mekanisme rollback jika server menolak.
+3. **Pertahankan aturan bisnis Form & Role**:
+   - Dropdown `#assignedTo` **wajib** selalu terfilter berdasarkan `#contractor` (`isSameCompany`). Jangan pernah menampilkan semua user dari semua perusahaan di dropdown `Assign To`.
+   - Urutan form `Observation Info`: `Contractor` -> `Location` -> `Date & Time` (dengan `#customDateToggle`) -> `Observation Detail` (dengan `#btnAiAnalyze`) -> `Type of Finding` -> `Type of Hazard`.
+   - Setiap perubahan `#findingType` (termasuk dari hasil AI) wajib memanggil `handleFindingTypeChange()`.
+4. **Kompatibilitas Single-File Frontend**:
+   - `index.html` dirancang tanpa *build step* (Tailwind CDN + Vanilla JS). Jangan menambahkan `import`/`export` ES module yang membutuhkan bundler kecuali diminta eksplisit untuk migrasi arsitektur.
+
+---
+
+## 2. Kontrak API (`/api/gateway`)
+
+### A. `GET /api/gateway?action=getFeed`
+- **Query Params**:
+  - `etag` (opsional): versi cache lokal client.
+  - `since` (opsional): epoch ms terakhir.
+  - `cursor` (opsional): `Observation_ID` terakhir untuk pagination.
+  - `limit` (opsional, default/max 500): jumlah item per halaman (biasa `50` awal, `25` load-more).
+  - `fields` (`summary` | `full`): `summary` memproyeksikan field ringkas untuk kartu feed.
+  - `force` (`1` | `true`): melewati pengecekan `etag` dan membaca ulang Sheet.
+- **Responses**:
+  - Jika tidak berubah: `{ "status": "not_modified", "etag": "...", "lastUpdated": 123456789 }`
+  - Jika ada data: `{ "status": "Success", "etag": "...", "lastUpdated": 123456789, "total": 120, "next_cursor": "OBS-...", "has_more": true, "items": [...] }`
+
+### B. `GET /api/gateway?action=getDetail&id=<OBS_ID>`
+- Mengembalikan record lengkap satu observasi: `{ "status": "Success", "etag": "...", "item": { ... } }`.
+
+### C. `GET /api/gateway?action=getSettings`
+- Mengembalikan master dropdown dari tab `Master_Settings`: `{ "status": "Success", "settings": { contractors, locations, findingTypes, hazardTypes, severities } }`.
+
+### D. `POST /api/gateway` (`action: 'aiAssist'`)
+- Ditangani langsung di `netlify/functions/gateway.js` (`handleGroqAiAssist`) tanpa menyentuh GAS.
+- **Request**:
+  ```json
+  {
+    "action": "aiAssist",
+    "data": {
+      "description": "string (>= 5 chars)",
+      "contractor": "string",
+      "location": "string",
+      "findingTypes": ["..."],
+      "hazardTypes": ["..."],
+      "severities": ["..."]
+    }
+  }
+  ```
+- **Response**:
+  ```json
+  {
+    "status": "Success",
+    "result": {
+      "findingType": "...",
+      "hazardType": "...",
+      "severity": "...",
+      "recommendationAction": "..."
+    }
+  }
+  ```
+
+### E. `POST /api/gateway` (Transaksi GAS)
+- `action`: `'login'`, `'newReport'`, `'editReport'`, `'updateReport'`, `'deleteReport'`, `'sendReminder'`.
+- Seluruhnya diteruskan ke `GAS_PRIMARY_URL` dan dilindungi `LockService`.
+
+---
+
+## 3. Skills & Playbook Pengembangan Fitur Baru
+
+### Skill 1: Menambah Kolom / Field Baru pada Observasi
+1. Tambahkan nama kolom baru di `expectedHeaders` pada `setupDatabaseStructure()` dan `processSubmission()` di `code.js`.
+2. Tambahkan elemen input di `#obsForm` pada `index.html`, serta validasinya di `validateObservationForm()`.
+3. Sertakan field tersebut di `normalizeItem()`, `projectSummaryItem()` (jika tampil di kartu feed), `populateDetailDOM()`, `openFormModal(editItem)`, dan `submitNewReport()`.
+4. Pastikan `code.js` memanggil `invalidateFeedCache()` pada mutasi terkait.
+
+### Skill 2: Menambah Kemampuan AI Baru (via Groq)
+1. Buat handler baru di `netlify/functions/gateway.js` yang membaca `process.env.GROQ_API_KEY`.
+2. Gunakan model yang aktif pada akun Groq (saat ini `openai/gpt-oss-120b`; cek daftar model via `/openai/v1/models` bila mengganti model).
+3. Gunakan `response_format: { type: 'json_object' }` agar output selalu terstruktur dan aman di-parse di frontend.
+
+### Skill 3: Menambah Node Load Balancer GAS (Read-Replica)
+1. Buat project GAS baru di akun Google lain dengan kode `code.js` yang sama.
+2. Opsional: isi `READ_REPLICA_SPREADSHEET_ID` dengan ID Sheet `IMPORTRANGE` jika traffic baca sangat tinggi.
+3. Deploy sebagai Web App (`Execute as: Me`, `Who has access: Anyone`).
+4. Tambahkan URL Web App baru ke variabel `GAS_NODES` di Netlify (pisahkan dengan koma).
+
+---
+
+## 4. Checklist Verifikasi Wajib Sebelum Selesai
+
+Setiap kali mengubah kode, jalankan verifikasi berikut melalui terminal:
+
+```powershell
+# 1. Validasi sintaks JS seluruh file & pastikan URL GAS tidak bocor ke index.html
+node -e "const fs = require('fs'); const html = fs.readFileSync('index.html', 'utf8'); if (html.includes('script.google.com')) throw new Error('GAS URL exposed!'); const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m => m[1]); scripts.forEach((s, i) => { if (s.trim()) { new Function(s); console.log('index.html script', i, 'OK'); } }); ['code.js', 'netlify/functions/gateway.js', 'sw.js', 'dev-server.js'].forEach(f => { new Function(fs.readFileSync(f, 'utf8')); console.log(f, 'OK'); });"
+```
+
+Untuk pengujian interaktif di browser:
+1. Jalankan `node dev-server.js`.
+2. Buka `http://localhost:8888`.
+3. Uji alur login, filter dropdown `Assign To` berdasarkan `Contractor`, toggle `Date & Time`, tombol `AI HSE Assist`, serta infinite scroll.
