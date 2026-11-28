@@ -68,10 +68,11 @@ const server = http.createServer(async (req, res) => {
         return;
     }
 
-    // Serve static files
+    // Serve static files from ./public
+    const publicDir = path.join(__dirname, 'public');
     const safePath = pathname === '/' ? '/index.html' : pathname;
-    const filePath = path.join(__dirname, safePath.replace(/^\/+/, ''));
-    if (!filePath.startsWith(__dirname) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+    const filePath = path.join(publicDir, safePath.replace(/^\/+/, ''));
+    if (!filePath.startsWith(publicDir) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
         res.writeHead(404, { 'Content-Type': 'text/plain' });
         res.end('Not Found');
         return;

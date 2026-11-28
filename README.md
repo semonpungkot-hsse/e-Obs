@@ -92,7 +92,7 @@ e.Obs/
 
 ### 2. Hosting Frontend & API Gateway (Pilih Salah Satu)
 - **[DEPLOY_NETLIFY.md](./DEPLOY_NETLIFY.md)** — Panduan lengkap deploy di **Netlify** (`netlify/functions/gateway.js`).
-- **[DEPLOY_CLOUDFLARE.md](./DEPLOY_CLOUDFLARE.md)** — Panduan lengkap deploy di **Cloudflare Pages** (`functions/api/gateway.js`).
+- **[DEPLOY_CLOUDFLARE.md](./DEPLOY_CLOUDFLARE.md)** — Panduan lengkap deploy di **Cloudflare Workers** (`src/index.js` + `wrangler.jsonc`).
 
 ---
 
@@ -101,4 +101,4 @@ e.Obs/
 - **[PRD.md](./PRD.md)** — Spesifikasi lengkap produk, arsitektur caching, state-machine, dan skema Google Sheets.
 - **[AI_RULES_AND_SKILLS.md](./AI_RULES_AND_SKILLS.md)** — Aturan teknis, kontrak API `/api/gateway`, dan panduan pengembangan lanjutan.
 - **[DEPLOY_NETLIFY.md](./DEPLOY_NETLIFY.md)** — Panduan hosting di Netlify.
-- **[DEPLOY_CLOUDFLARE.md](./DEPLOY_CLOUDFLARE.md)** — Panduan hosting di Cloudflare Pages.
+- **[DEPLOY_CLOUDFLARE.md](./DEPLOY_CLOUDFLARE.md)** — Panduan hosting di Cloudflare Workers.

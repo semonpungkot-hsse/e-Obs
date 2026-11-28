@@ -1,11 +1,6 @@
 /**
- * Cloudflare Pages Function: API Gateway, Edge Cache, GAS Load Balancer & Groq AI Proxy
- * Route otomatis di Cloudflare Pages: /api/gateway
- *
- * Environment Variables (set di Cloudflare Dashboard -> Pages -> Settings -> Environment variables):
- * - GAS_PRIMARY_URL : URL Web App GAS utama (Read/Write dengan LockService)
- * - GAS_NODES       : Daftar URL Web App GAS dipisahkan koma untuk Read Load Balancing
- * - GROQ_API_KEY    : API Key Groq untuk fitur AI HSE Assist
+ * Cloudflare Worker: Static Assets (./public) + API Gateway (/api/gateway & /api/data)
+ * Handles GAS Read/Write Load Balancing, Edge Cache & Groq AI HSE Assist.
  */
 
 const DEFAULT_TIMEOUT_MS = 20000;
@@ -154,9 +149,7 @@ async function handleGroqAiAssist(payload, env) {
     }
 }
 
-export async function onRequest(context) {
-    const { request, env } = context;
-
+async function handleApiGateway(request, env, ctx) {
     if (request.method === 'OPTIONS') {
         return new Response(null, {
             status: 204,
@@ -172,7 +165,7 @@ export async function onRequest(context) {
     if (!writeNode && readNodes.length === 0) {
         return jsonResponse({
             status: 'Error',
-            message: 'Gateway misconfigured: set GAS_PRIMARY_URL (and optional GAS_NODES) in Cloudflare Pages environment variables.'
+            message: 'Gateway misconfigured: set GAS_PRIMARY_URL (and optional GAS_NODES) in Cloudflare Worker environment variables.'
         }, 500);
     }
 
@@ -212,7 +205,6 @@ export async function onRequest(context) {
         const force = params.get('force') || '';
         const isBypass = force === '1' || force === 'true' || action === 'getDetail';
 
-        // Cloudflare Edge Cache check
         const cache = typeof caches !== 'undefined' ? caches.default : null;
         const cacheKey = new Request(reqUrl.toString(), { method: 'GET' });
         if (cache && !isBypass) {
@@ -247,8 +239,8 @@ export async function onRequest(context) {
                     'X-Gateway-Node': `node-${nodeIndex + 1}`
                 });
 
-                if (cache && !isBypass && context.waitUntil) {
-                    context.waitUntil(cache.put(cacheKey, finalResp.clone()));
+                if (cache && !isBypass && ctx && ctx.waitUntil) {
+                    ctx.waitUntil(cache.put(cacheKey, finalResp.clone()));
                 }
                 return finalResp;
             } catch (err) {
@@ -261,3 +253,13 @@ export async function onRequest(context) {
 
     return jsonResponse({ status: 'Error', message: 'Method not allowed' }, 405);
 }
+
+export default {
+    async fetch(request, env, ctx) {
+        const url = new URL(request.url);
+        if (url.pathname === '/api/gateway' || url.pathname === '/api/data') {
+            return handleApiGateway(request, env, ctx);
+        }
+        return env.ASSETS.fetch(request);
+    }
+};

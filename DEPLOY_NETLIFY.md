@@ -18,7 +18,7 @@ Panduan lengkap untuk men-deploy aplikasi **e.Obs (HSE Observations Mobile App)*
 3. Pilih **GitHub**, lalu pilih repository **`semonpungkot-hsse/e-Obs`**.
 4. Pengaturan build otomatis terbaca dari file [netlify.toml](./netlify.toml):
    - **Build command**: *(kosong)*
-   - **Publish directory**: `.`
+   - **Publish directory**: `public`
    - **Functions directory**: `netlify/functions`
 5. Pada bagian **Environment variables** (atau **KEYS AND SECRETS**):
    - Klik **Paste a .env file** (atau tambahkan satu per satu):
