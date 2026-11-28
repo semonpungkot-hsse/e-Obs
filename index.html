@@ -4317,10 +4317,10 @@
 
         function getSeverityBadgeClass(severityRaw) {
             const s = String(severityRaw || '').trim().toLowerCase();
-            if (s.includes('positive')) return 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 inline-block';
-            if (s.includes('minor')) return 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-yellow-50 text-yellow-700 border border-yellow-200 inline-block';
-            if (s.includes('major')) return 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-orange-50 text-orange-700 border border-orange-200 inline-block';
-            if (s.includes('serious') || s.includes('high') || s.includes('critical')) return 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 inline-block';
+            if (s.includes('positive') || s.includes('positif')) return 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 inline-block';
+            if (s.includes('minor') || s.includes('low') || s.includes('rendah')) return 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-yellow-50 text-yellow-700 border border-yellow-200 inline-block';
+            if (s.includes('major') || s.includes('medium') || s.includes('sedang')) return 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-orange-50 text-orange-700 border border-orange-200 inline-block';
+            if (s.includes('serious') || s.includes('high') || s.includes('critical') || s.includes('tinggi') || s.includes('fatal')) return 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 inline-block';
             return 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 inline-block';
         }
 
