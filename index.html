@@ -3,8 +3,17 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="referrer" content="no-referrer">
+
+    <!-- PWA & Native Mobile App Meta -->
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#059669">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="e.Obs">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 
     <!-- OPTIMASI: Tag Anti-Cache -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -487,6 +496,13 @@
             <div class="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
                 <div class="w-72 h-72 rounded-full bg-emerald-500/10 blur-3xl"></div>
             </div>
+            <!-- Tombol Install PWA (Muncul otomatis jika browser mendukung Install App) -->
+            <button type="button" id="btnInstallPwa" onclick="promptInstallPwa()"
+                class="hidden absolute top-4 left-4 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-emerald-600 text-white shadow-xs hover:bg-emerald-700 active:scale-95 transition-all text-[11px] font-bold z-10 cursor-pointer">
+                <i class="fa-solid fa-download text-[10px]"></i>
+                <span>Install App</span>
+            </button>
+
             <!-- Tombol Konsultasi / Feedback & Support (WhatsApp) di Kanan Atas -->
             <a href="https://wa.me/6281366303016?text=Halo%20Tim%20HSSE%20Tech%2C%20saya%20ingin%20konsultasi%20%2F%20memberikan%20feedback%20terkait%20aplikasi%20e.Obs."
                 target="_blank" rel="noopener noreferrer"
@@ -578,7 +594,18 @@
                 </div>
             </header>
 
+            <!-- Offline Mode Banner -->
+            <div id="offlineBanner" class="hidden bg-amber-500 text-white px-4 py-1.5 text-[11px] font-bold flex items-center justify-center gap-1.5 shrink-0 z-20">
+                <i class="fa-solid fa-wifi text-[10px] opacity-80"></i>
+                <span>Mode Offline — Data tersimpan lokal &amp; otomatis tersinkron saat online</span>
+            </div>
+
             <main id="feedView" class="app-content px-3.5 pt-3.5 relative z-20 flex flex-col">
+                <!-- Native Pull-to-Refresh Indicator -->
+                <div id="ptrIndicator" class="hidden items-center justify-center gap-1.5 text-[11px] font-bold text-emerald-700 pb-2 shrink-0">
+                    <span class="w-3.5 h-3.5 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin"></span>
+                    <span>Menyegarkan data...</span>
+                </div>
 
                 <!-- BARIS ATAS: Scope Dropdown (Default: My Responsibility) + Refresh & Filter Button -->
                 <div class="flex items-center justify-between gap-2 mb-3 shrink-0 relative z-30">
@@ -1574,7 +1601,7 @@
         // ==========================================
         const obsDB = (() => {
             const DB_NAME = 'eobs_swr_db';
-            const DB_VERSION = 1;
+            const DB_VERSION = 2;
             let dbPromise = null;
 
             function openDB() {
@@ -1591,6 +1618,9 @@
                         }
                         if (!db.objectStoreNames.contains('meta')) {
                             db.createObjectStore('meta', { keyPath: 'key' });
+                        }
+                        if (!db.objectStoreNames.contains('outbox')) {
+                            db.createObjectStore('outbox', { keyPath: 'queueId', autoIncrement: true });
                         }
                     };
                     req.onsuccess = () => resolve(req.result);
@@ -1688,9 +1718,45 @@
                     try {
                         const db = await openDB();
                         await new Promise((resolve) => {
-                            const tx = db.transaction(['observations', 'meta'], 'readwrite');
+                            const tx = db.transaction(['observations', 'meta', 'outbox'], 'readwrite');
                             tx.objectStore('observations').clear();
                             tx.objectStore('meta').clear();
+                            if (db.objectStoreNames.contains('outbox')) tx.objectStore('outbox').clear();
+                            tx.oncomplete = () => resolve();
+                            tx.onerror = () => resolve();
+                        });
+                    } catch (e) { }
+                },
+                async enqueueOutbox(payload) {
+                    try {
+                        const db = await openDB();
+                        await new Promise((resolve) => {
+                            const tx = db.transaction('outbox', 'readwrite');
+                            tx.objectStore('outbox').add({ payload, createdAt: Date.now() });
+                            tx.oncomplete = () => resolve();
+                            tx.onerror = () => resolve();
+                        });
+                    } catch (e) { }
+                },
+                async getOutboxAll() {
+                    try {
+                        const db = await openDB();
+                        return await new Promise((resolve) => {
+                            const tx = db.transaction('outbox', 'readonly');
+                            const req = tx.objectStore('outbox').getAll();
+                            req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+                            req.onerror = () => resolve([]);
+                        });
+                    } catch (e) {
+                        return [];
+                    }
+                },
+                async removeOutboxItem(queueId) {
+                    try {
+                        const db = await openDB();
+                        await new Promise((resolve) => {
+                            const tx = db.transaction('outbox', 'readwrite');
+                            tx.objectStore('outbox').delete(queueId);
                             tx.oncomplete = () => resolve();
                             tx.onerror = () => resolve();
                         });
@@ -3167,7 +3233,8 @@
                     }
                 }).catch(err => {
                     setBgSyncStatus(false);
-                    showToast('Network error: Kept in local view.', 'error');
+                    obsDB.enqueueOutbox(payload);
+                    showToast('Offline: Disimpan di antrean & otomatis terkirim saat online.', 'info');
                 });
         }
 
@@ -4764,12 +4831,134 @@
             window.addEventListener('DOMContentLoaded', () => {
                 bootstrapAppEarly();
                 startSplashSequence();
+                initNativeMobileUX();
             });
             window.addEventListener('load', () => {
                 bootstrapAppEarly();
                 if (window.lucide) lucide.createIcons();
             });
         })();
+
+        // Native Mobile UX: Install Prompt, Haptic, Offline Banner, Outbox Sync & Pull-to-Refresh
+        let deferredInstallPrompt = null;
+
+        function hapticTap(ms = 12) {
+            try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
+        }
+
+        function promptInstallPwa() {
+            if (!deferredInstallPrompt) return;
+            hapticTap(15);
+            deferredInstallPrompt.prompt();
+            deferredInstallPrompt.userChoice.finally(() => {
+                deferredInstallPrompt = null;
+                const btn = document.getElementById('btnInstallPwa');
+                if (btn) btn.classList.add('hidden');
+            });
+        }
+
+        function updateOnlineStatusUI() {
+            const banner = document.getElementById('offlineBanner');
+            if (!banner) return;
+            if (navigator.onLine) {
+                banner.classList.add('hidden');
+            } else {
+                banner.classList.remove('hidden');
+            }
+        }
+
+        async function flushOfflineOutbox() {
+            if (!navigator.onLine) return;
+            const queued = await obsDB.getOutboxAll();
+            if (!queued || queued.length === 0) return;
+
+            let syncedCount = 0;
+            setBgSyncStatus(true);
+            for (const entry of queued) {
+                try {
+                    const resp = await fetchWithTimeout(SCRIPT_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify(entry.payload)
+                    }, 30000);
+                    const res = await resp.json();
+                    if (res && res.status === 'Success') {
+                        await obsDB.removeOutboxItem(entry.queueId);
+                        syncedCount++;
+                    }
+                } catch (e) {
+                    break;
+                }
+            }
+            setBgSyncStatus(false);
+            if (syncedCount > 0) {
+                hapticTap(20);
+                showToast(`Koneksi kembali! ${syncedCount} laporan offline berhasil disinkronkan.`);
+                fetchFeed(true, false, true);
+            }
+        }
+
+        function initPullToRefresh() {
+            const feedView = document.getElementById('feedView');
+            const ptr = document.getElementById('ptrIndicator');
+            if (!feedView || !ptr) return;
+            let startY = 0;
+            let pulling = false;
+
+            feedView.addEventListener('touchstart', (e) => {
+                if (feedView.scrollTop <= 2 && e.touches && e.touches[0]) {
+                    startY = e.touches[0].clientY;
+                    pulling = true;
+                }
+            }, { passive: true });
+
+            feedView.addEventListener('touchmove', (e) => {
+                if (!pulling || !e.touches || !e.touches[0]) return;
+                const dy = e.touches[0].clientY - startY;
+                if (dy > 55 && feedView.scrollTop <= 2) {
+                    ptr.classList.remove('hidden');
+                    ptr.classList.add('flex');
+                }
+            }, { passive: true });
+
+            feedView.addEventListener('touchend', () => {
+                if (!pulling) return;
+                pulling = false;
+                if (!ptr.classList.contains('hidden')) {
+                    hapticTap(12);
+                    fetchFeed(false, true, true);
+                    setTimeout(() => {
+                        ptr.classList.add('hidden');
+                        ptr.classList.remove('flex');
+                    }, 700);
+                }
+            }, { passive: true });
+        }
+
+        function initNativeMobileUX() {
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredInstallPrompt = e;
+                const btn = document.getElementById('btnInstallPwa');
+                if (btn) btn.classList.remove('hidden');
+            });
+
+            window.addEventListener('appinstalled', () => {
+                deferredInstallPrompt = null;
+                const btn = document.getElementById('btnInstallPwa');
+                if (btn) btn.classList.add('hidden');
+                showToast('e.Obs berhasil di-install ke perangkat!');
+            });
+
+            window.addEventListener('online', () => {
+                updateOnlineStatusUI();
+                flushOfflineOutbox();
+            });
+            window.addEventListener('offline', updateOnlineStatusUI);
+            updateOnlineStatusUI();
+            initPullToRefresh();
+            if (navigator.onLine) flushOfflineOutbox();
+        }
     </script>
 </body>
 

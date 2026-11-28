@@ -1,9 +1,14 @@
-const APP_SHELL_CACHE = 'eobs-app-shell-v1';
-const RUNTIME_ASSET_CACHE = 'eobs-runtime-assets-v1';
+const APP_SHELL_CACHE = 'eobs-app-shell-v2';
+const RUNTIME_ASSET_CACHE = 'eobs-runtime-assets-v2';
 
 const APP_SHELL_FILES = [
     '/',
-    '/index.html'
+    '/index.html',
+    '/manifest.webmanifest',
+    '/icons/icon.svg',
+    '/icons/icon-192.png',
+    '/icons/icon-512.png',
+    '/icons/apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (event) => {
