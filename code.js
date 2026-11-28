@@ -297,7 +297,13 @@ function handleLogin(accessCode, deviceId) {
 // 1B. FUNGSI PENGATURAN DROPDOWN DINAMIS (MASTER_SETTINGS)
 // ==========================================
 function getMasterSettings() {
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const cache = CacheService.getScriptCache();
+  try {
+    const cachedRaw = cache.get('SETTINGS_CACHE');
+    if (cachedRaw) return JSON.parse(cachedRaw);
+  } catch (e) {}
+
+  const ss = SpreadsheetApp.openById(getReadSpreadsheetId());
   let sheet = ss.getSheetByName('Master_Settings');
 
   const defaultSettings = {
@@ -360,13 +366,17 @@ function getMasterSettings() {
     if (idxSeverity > -1 && data[i][idxSeverity]) res.severities.push(String(data[i][idxSeverity]).trim());
   }
 
-  return {
+  const resultSettings = {
     contractors: res.contractors.length > 0 ? res.contractors : defaultSettings.contractors,
     locations: res.locations.length > 0 ? res.locations : defaultSettings.locations,
     findingTypes: res.findingTypes.length > 0 ? res.findingTypes : defaultSettings.findingTypes,
     hazardTypes: res.hazardTypes.length > 0 ? res.hazardTypes : defaultSettings.hazardTypes,
     severities: res.severities.length > 0 ? res.severities : defaultSettings.severities
   };
+  try {
+    cache.put('SETTINGS_CACHE', JSON.stringify(resultSettings), 600);
+  } catch (e) {}
+  return resultSettings;
 }
 
 // ==========================================
