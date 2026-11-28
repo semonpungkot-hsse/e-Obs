@@ -11,7 +11,7 @@ e.Obs/
 ├── index.html                        # Frontend Mobile Web App (UI/UX, IndexedDB SWR, Infinite Scroll, Form & AI Client)
 ├── sw.js                             # Service Worker (App Shell Precaching & Offline Resilience)
 ├── code.js                           # Backend Google Apps Script (REST API, CacheService Chunking, Cursor Pagination, Sheets & Drive)
-├── appsscript.json                   # Manifest Apps Script (TimeZone Asia/Dubai & OAuth Scopes)
+├── appsscript.json                   # Manifest Apps Script (TimeZone Asia/Makassar & OAuth Scopes)
 ├── netlify.toml                      # Konfigurasi Netlify (Functions, Redirect /api/*, Cache Headers)
 ├── netlify/
 │   └── functions/
