@@ -2000,7 +2000,13 @@
             };
         }
 
-        window.onload = () => {
+        window.__splashDataReady = false;
+        window.__appBootstrapped = false;
+
+        function bootstrapAppEarly() {
+            if (window.__appBootstrapped) return;
+            window.__appBootstrapped = true;
+
             if (window.lucide) lucide.createIcons();
             enforceLoginLockoutUI();
 
@@ -2027,9 +2033,17 @@
                 } catch (e) {
                     localStorage.removeItem('hse_user');
                     document.getElementById('loginScreen').classList.remove('hidden');
+                    fetchMasterSettings(true);
+                    // Pre-warm GAS & Netlify Edge Cache di background sebelum user login
+                    fetchWithTimeout(`${SCRIPT_URL}?action=getFeed&fields=summary&limit=50`, { method: 'GET' }, 15000)
+                        .finally(() => { window.__splashDataReady = true; });
                 }
             } else {
                 document.getElementById('loginScreen').classList.remove('hidden');
+                fetchMasterSettings(true);
+                // Pre-warm GAS & Netlify Edge Cache di background selama splash screen berjalan
+                fetchWithTimeout(`${SCRIPT_URL}?action=getFeed&fields=summary&limit=50`, { method: 'GET' }, 15000)
+                    .finally(() => { window.__splashDataReady = true; });
             }
 
             const now = new Date();
@@ -2151,6 +2165,8 @@
                         hasCached = true;
                         populateAssignees();
                         applyFilterAndRender(currentFilter, false);
+                        // Data cache sudah tampil di belakang splash screen
+                        window.__splashDataReady = true;
                     }
                     // Background sync (Delta Sync via etag)
                     fetchFeed(hasCached, false, false);
@@ -3303,6 +3319,7 @@
                 })
                 .then(payload => {
                     isFetchingFeed = false;
+                    window.__splashDataReady = true;
 
                     // Delta Sync: server menyatakan data tidak berubah (< 1 KB)
                     if (payload && !Array.isArray(payload) && payload.status === 'not_modified') {
@@ -3370,6 +3387,7 @@
                 })
                 .catch(err => {
                     isFetchingFeed = false;
+                    window.__splashDataReady = true;
                     console.warn("Feed fetch error:", err);
 
                     if (allFeedData.length === 0) {
@@ -4692,6 +4710,9 @@
 
                 let progress = 0;
                 let mottoIndex = 0;
+                const startTime = Date.now();
+                const MIN_SPLASH_MS = 1200;
+                const MAX_WAIT_MS = 3800;
 
                 const mottoInterval = setInterval(() => {
                     mottoIndex++;
@@ -4705,11 +4726,21 @@
                             mottoText.classList.add('motto-enter');
                         }, 160);
                     }
-                }, 620);
+                }, 550);
 
                 const progressInterval = setInterval(() => {
-                    const increment = progress < 40 ? 1.8 : (progress < 85 ? 1.4 : 2.0);
-                    progress = Math.min(100, progress + increment);
+                    const elapsed = Date.now() - startTime;
+                    const isReady = Boolean(window.__splashDataReady) || elapsed >= MAX_WAIT_MS;
+
+                    if (isReady && elapsed >= MIN_SPLASH_MS) {
+                        // Data sudah siap di background: akselerasi mulus ke 100%
+                        progress = Math.min(100, progress + 4.5);
+                    } else if (progress < 88) {
+                        // Sambil menunggu preload/cache/GAS di background
+                        const increment = progress < 45 ? 2.2 : 1.1;
+                        progress = Math.min(88, progress + increment);
+                    }
+
                     const rounded = Math.floor(progress);
                     progressBar.style.width = `${rounded}%`;
                     percentText.textContent = `${rounded}%`;
@@ -4721,13 +4752,20 @@
                         systemModule.textContent = hsseMottos[hsseMottos.length - 1].module;
                         setTimeout(() => {
                             splash.classList.add('opacity-0', 'pointer-events-none');
-                            setTimeout(() => splash.classList.add('hidden'), 500);
-                        }, 280);
+                            setTimeout(() => splash.classList.add('hidden'), 450);
+                        }, 200);
                     }
-                }, 30);
+                }, 28);
             }
 
-            window.addEventListener('DOMContentLoaded', startSplashSequence);
+            window.addEventListener('DOMContentLoaded', () => {
+                bootstrapAppEarly();
+                startSplashSequence();
+            });
+            window.addEventListener('load', () => {
+                bootstrapAppEarly();
+                if (window.lucide) lucide.createIcons();
+            });
         })();
     </script>
 </body>
