@@ -27,13 +27,13 @@ Aplikasi pelaporan dan pemantauan observasi K3 (**Health, Safety & Environment**
    - **PWA Siap Install**: Lengkap dengan `manifest.webmanifest`, ikon (`icons/icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `icon.svg`), dan tombol **Install App** (`beforeinstallprompt`).
    - **Splash Screen + Early Preload**: Animasi **HSSE Technology** menyamarkan proses preload `IndexedDB` dan *warm-up* GAS di latar belakang sejak `DOMContentLoaded`.
    - **Offline Outbox & Auto-Sync**: Laporan baru dan *follow-up action* yang dibuat saat offline otomatis masuk antrean `outbox` IndexedDB dan terkirim saat koneksi kembali.
-   - **Native Feel**: Pull-to-Refresh, *haptic feedback* (`navigator.vibrate`), banner mode offline, serta tombol **Support WhatsApp** di halaman login.
+   - **Native Feel**: Bottom Navigation Bar (**All Obs** | **`+`** | **My Sub**), Pull-to-Refresh, *haptic feedback* (`navigator.vibrate`), banner mode offline, serta tombol **Support WhatsApp** di halaman login.
 
 5. **Form Observasi Cerdas & AI HSE Assist**:
    - **Urutan Form Terstruktur**: `Contractor` -> `Location` -> `Date & Time` (otomatis *current timestamp* dengan toggle `Custom`) -> `Observation Detail` -> `Type of Finding` -> `Type of Hazard`.
    - **Filter `Assign To` per Company**: Dropdown PIC otomatis hanya menampilkan user dari company/contractor yang dipilih.
-   - **AI HSE Assist (Groq)**: Mengisi otomatis *Type of Finding*, *Type of Hazard*, *Severity*, dan *Recommendation Action* layaknya Senior HSE Expert.
-   - **Relative & Short Date**: Kartu menampilkan waktu relatif (`Just now`, `5m`, `2h`) untuk `< 24 jam`, dan format pendek (`27 Nov 26`) untuk `>= 1 hari`.
+   - **AI HSE Assist (Groq)**: Memperbaiki tata bahasa & typo teks observasi (`refinedDescription`) sekaligus mengisi otomatis *Type of Finding*, *Type of Hazard*, *Severity*, dan *Recommendation Action* layaknya Senior HSE Expert.
+   - **Skala Warna Severity & Tanggal**: Badge severity pada detail memakai skala warna (`Minor` kuning, `Major` orange, `Serious` merah, `Positive Observation` hijau). Kartu menampilkan waktu relatif (`Just now`, `5m`, `2h`) untuk `< 24 jam`, dan format pendek (`27 Nov 26`) untuk `>= 1 hari`.
 
 ---
 

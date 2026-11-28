@@ -65,6 +65,7 @@ Dokumen ini adalah **pedoman wajib bagi AI Assistant** saat membaca, memodifikas
   {
     "status": "Success",
     "result": {
+      "refinedDescription": "...",
       "findingType": "...",
       "hazardType": "...",
       "severity": "...",

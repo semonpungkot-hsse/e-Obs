@@ -90,11 +90,12 @@ async function handleGroqAiAssist(payload, env) {
 
     const systemPrompt = [
         'Anda adalah Senior HSE Expert & Master Workplace Hazard Observer yang kritis, tajam, dan on-point.',
-        'Tugas Anda: menganalisis temuan observasi lapangan dan mengembalikan JSON valid dengan tepat 4 field:',
-        '1. "findingType": PILIH PERSIS salah satu dari daftar ini: ' + JSON.stringify(findingTypes),
-        '2. "hazardType": PILIH PERSIS salah satu dari daftar ini: ' + JSON.stringify(hazardTypes),
-        '3. "severity": PILIH PERSIS salah satu dari daftar ini: ' + JSON.stringify(severities),
-        '4. "recommendationAction": Tuliskan rekomendasi tindakan perbaikan/pencegahan yang spesifik, teknis, kritis, dan langsung dapat dieksekusi di lapangan (maksimal 360 karakter, gunakan bahasa yang sama dengan deskripsi observasi).',
+        'Tugas Anda: menganalisis temuan observasi lapangan, memperbaiki tata bahasa/typo teks observasi, dan mengembalikan JSON valid dengan tepat 5 field:',
+        '1. "refinedDescription": Perbaiki ejaan/typo, tanda baca, dan tata bahasa dari teks observasi asli agar rapi, jelas, profesional secara K3/HSE tanpa mengubah makna maupun bahasa aslinya (maksimal 480 karakter).',
+        '2. "findingType": PILIH PERSIS salah satu dari daftar ini: ' + JSON.stringify(findingTypes),
+        '3. "hazardType": PILIH PERSIS salah satu dari daftar ini: ' + JSON.stringify(hazardTypes),
+        '4. "severity": PILIH PERSIS salah satu dari daftar ini: ' + JSON.stringify(severities),
+        '5. "recommendationAction": Tuliskan rekomendasi tindakan perbaikan/pencegahan yang spesifik, teknis, kritis, dan langsung dapat dieksekusi di lapangan (maksimal 360 karakter, gunakan bahasa yang sama dengan deskripsi observasi).',
         'Aturan penilaian:',
         '- Jika observasi berupa perilaku/praktik aman atau apresiasi positif, pilih findingType yang mengandung Positive dan severity Positive Observation.',
         '- Bedakan Unsafe Actions (perilaku/kelalaian pekerja/APD/prosedur) vs Unsafe Conditions (kondisi fisik area/alat/housekeeping/proteksi).',
@@ -141,6 +142,7 @@ async function handleGroqAiAssist(payload, env) {
         return jsonResponse({
             status: 'Success',
             result: {
+                refinedDescription: String(parsed.refinedDescription || '').trim().slice(0, 500),
                 findingType: String(parsed.findingType || '').trim(),
                 hazardType: String(parsed.hazardType || '').trim(),
                 severity: String(parsed.severity || '').trim(),

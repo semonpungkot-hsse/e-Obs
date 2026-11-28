@@ -51,7 +51,7 @@ e.Obs/
 1. **Stale-While-Revalidate (SWR) & Offline Outbox via IndexedDB (`obsDB` v2)**:
    - `bootstrapAppEarly()` berjalan di `DOMContentLoaded` bersamaan dengan animasi `#splashScreen`: merender data dari `eobs_swr_db` (< 20 ms) dan melakukan *pre-warm* GAS/Netlify Edge Cache di latar belakang (`window.__splashDataReady`).
    - Store `outbox` menyimpan transaksi `newReport` dan `updateReport` yang gagal kirim saat offline, lalu otomatis melakukan replay (`flushOfflineOutbox()`) saat sinyal kembali (`online` event).
-   - Dilengkapi fitur native mobile: **Install PWA (`#btnInstallPwa`)**, **Pull-to-Refresh**, **Haptic Feedback**, dan **Offline Banner**.
+   - Dilengkapi fitur native mobile: **Bottom Navigation Bar** (`All Obs` | `+` | `My Sub`), **Install PWA (`#btnInstallPwa`)**, **Pull-to-Refresh**, **Haptic Feedback**, dan **Offline Banner**.
 2. **Delta Sync (`?etag=...` / `?since=...`)**:
    - `code.js` menyimpan versi data (`FEED_VERSION`, `FEED_LAST_UPDATED`) di `PropertiesService`.
    - Jika `etag` client sama dengan server, GAS membalas `{"status": "not_modified"}` (< 1 KB) tanpa membuka Spreadsheet.
@@ -95,10 +95,11 @@ e.Obs/
 - Jika `#contractor` belum dipilih, `#assignedTo` dinonaktifkan dengan placeholder `"Select Contractor first..."`.
 - Pada mode Edit, nilai `Assigned_To` lama tetap dipertahankan agar kompatibel dengan data historis.
 
-### C. AI HSE Assist (`action: 'aiAssist'` via Groq)
+### C. AI HSE Assist (`action: 'aiAssist'` via Groq) & Skala Warna Severity
 - Mengirim `description`, `contractor`, `location`, serta daftar opsi aktif `findingTypes`, `hazardTypes`, `severities` ke `POST /api/gateway`.
 - Backend memanggil Groq (`openai/gpt-oss-120b`, `response_format: { type: 'json_object' }`) dengan persona **Senior HSE Expert & Master Workplace Hazard Observer**.
-- Mengisi otomatis `#findingType`, `#hazardType`, `#severity`, dan `#correctiveAction` (maks. 400 karakter), lalu memanggil `handleFindingTypeChange()` agar seluruh logika status aplikasi tetap berjalan.
+- Memperbaiki typo/tata bahasa teks observasi (`refinedDescription`) dan mengisi otomatis `#findingType`, `#hazardType`, `#severity`, serta `#correctiveAction` (maks. 400 karakter), lalu memanggil `handleFindingTypeChange()` agar seluruh logika status aplikasi tetap berjalan.
+- **Skala Warna Badge Severity** (`getSeverityBadgeClass`): `Minor` (kuning), `Major` (orange), `Serious` (merah), `Positive Observation` (hijau).
 
 ---
 

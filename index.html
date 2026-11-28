@@ -600,7 +600,7 @@
                 <span>Mode Offline — Data tersimpan lokal &amp; otomatis tersinkron saat online</span>
             </div>
 
-            <main id="feedView" class="app-content px-3.5 pt-3.5 relative z-20 flex flex-col">
+            <main id="feedView" class="app-content px-3.5 pt-3.5 pb-24 relative z-20 flex flex-col">
                 <!-- Native Pull-to-Refresh Indicator -->
                 <div id="ptrIndicator" class="hidden items-center justify-center gap-1.5 text-[11px] font-bold text-emerald-700 pb-2 shrink-0">
                     <span class="w-3.5 h-3.5 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin"></span>
@@ -736,12 +736,29 @@
                 </div>
             </main>
 
-            <!-- FLOATING ACTION BUTTON (+) -->
-            <button type="button" onclick="openFormModal()" id="fabNewObservationBtn"
-                class="absolute bottom-5 right-4 w-14 h-14 rounded-full bg-emerald-600 active:bg-emerald-700 text-white shadow-lg shadow-emerald-600/35 flex items-center justify-center transition-transform active:scale-90 z-40 cursor-pointer"
-                title="Buat Observasi Baru">
-                <i data-lucide="plus" class="w-6 h-6 stroke-[2.5] pointer-events-none"></i>
-            </button>
+            <!-- BOTTOM NAVIGATION BAR (All Obs | + New | My Sub) -->
+            <nav aria-label="Primary Navigation"
+                class="bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-6 py-2 flex items-center justify-between shrink-0 z-40 shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
+                <button type="button" id="navBottomAll" onclick="hapticTap(10); setScopeFilter('all')"
+                    class="flex-1 flex flex-col items-center justify-center gap-0.5 py-1 text-slate-500 hover:text-emerald-600 active:scale-95 transition-all cursor-pointer">
+                    <i data-lucide="globe" class="w-5 h-5 pointer-events-none"></i>
+                    <span class="text-[10px] font-bold tracking-wider uppercase pointer-events-none">All Obs</span>
+                </button>
+
+                <div class="px-4 flex items-center justify-center">
+                    <button type="button" onclick="hapticTap(15); openFormModal()" id="fabNewObservationBtn"
+                        class="-mt-7 w-14 h-14 rounded-full bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white ring-4 ring-white shadow-lg shadow-emerald-600/35 flex items-center justify-center transition-transform active:scale-90 cursor-pointer"
+                        title="Buat Observasi Baru">
+                        <i data-lucide="plus" class="w-6 h-6 stroke-[2.5] pointer-events-none"></i>
+                    </button>
+                </div>
+
+                <button type="button" id="navBottomSub" onclick="hapticTap(10); setScopeFilter('submission')"
+                    class="flex-1 flex flex-col items-center justify-center gap-0.5 py-1 text-slate-500 hover:text-emerald-600 active:scale-95 transition-all cursor-pointer">
+                    <i data-lucide="file-check-2" class="w-5 h-5 pointer-events-none"></i>
+                    <span class="text-[10px] font-bold tracking-wider uppercase pointer-events-none">My Sub</span>
+                </button>
+            </nav>
         </div>
 
         <!-- MODAL PRATINJAU FOTO BUKTI -->
@@ -2417,6 +2434,19 @@
                     ? 'scope-opt-btn w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 bg-emerald-50/70 text-emerald-800'
                     : 'scope-opt-btn w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 hover:bg-slate-50 text-slate-700';
             });
+
+            const navAll = document.getElementById('navBottomAll');
+            const navSub = document.getElementById('navBottomSub');
+            if (navAll) {
+                navAll.className = currentScope === 'all'
+                    ? 'flex-1 flex flex-col items-center justify-center gap-0.5 py-1 text-emerald-600 active:scale-95 transition-all cursor-pointer'
+                    : 'flex-1 flex flex-col items-center justify-center gap-0.5 py-1 text-slate-500 hover:text-emerald-600 active:scale-95 transition-all cursor-pointer';
+            }
+            if (navSub) {
+                navSub.className = currentScope === 'submission'
+                    ? 'flex-1 flex flex-col items-center justify-center gap-0.5 py-1 text-emerald-600 active:scale-95 transition-all cursor-pointer'
+                    : 'flex-1 flex flex-col items-center justify-center gap-0.5 py-1 text-slate-500 hover:text-emerald-600 active:scale-95 transition-all cursor-pointer';
+            }
         }
 
         function populateAdvancedFilterOptions() {
@@ -2932,6 +2962,14 @@
                 }
 
                 const ai = res.result;
+                if (ai.refinedDescription) {
+                    const descInput = document.getElementById('description');
+                    if (descInput) {
+                        descInput.value = String(ai.refinedDescription).slice(0, 500);
+                        updateCharCounter('description', 'descCharCount', 500);
+                        clearFieldValidation('description');
+                    }
+                }
                 if (ai.findingType && selectMatchingOption('findingType', ai.findingType)) {
                     clearFieldValidation('findingType');
                 }
@@ -2954,7 +2992,7 @@
                     }
                 }
 
-                showToast('AI HSE mengisi Finding, Hazard, Severity & Recommendation!', 'success');
+                showToast('AI HSE merapikan teks & mengisi klasifikasi + rekomendasi!', 'success');
             })
             .catch(() => {
                 if (btn) {
@@ -4258,6 +4296,15 @@
             }
         }
 
+        function getSeverityBadgeClass(severityRaw) {
+            const s = String(severityRaw || '').trim().toLowerCase();
+            if (s.includes('positive')) return 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 inline-block';
+            if (s.includes('minor')) return 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-yellow-50 text-yellow-700 border border-yellow-200 inline-block';
+            if (s.includes('major')) return 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-orange-50 text-orange-700 border border-orange-200 inline-block';
+            if (s.includes('serious') || s.includes('high') || s.includes('critical')) return 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 inline-block';
+            return 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 inline-block';
+        }
+
         // DETAIL VIEW & ACTION STORY PARSER
         function populateDetailDOM(item) {
             item.Status = normalizeStatus(item.Status);
@@ -4270,7 +4317,9 @@
             document.getElementById('dtlHazard').innerText = item.Type_of_Hazard;
             document.getElementById('dtlContractor').innerText = item.General_Contractor || '-';
             document.getElementById('dtlFinding').innerText = item.Type_of_Finding || '-';
-            document.getElementById('dtlSeverity').innerText = item.Finding_Severity || '-';
+            const dtlSevEl = document.getElementById('dtlSeverity');
+            dtlSevEl.innerText = item.Finding_Severity || '-';
+            dtlSevEl.className = getSeverityBadgeClass(item.Finding_Severity);
             document.getElementById('dtlDesc').innerText = item.Finding_Description || '-';
             document.getElementById('dtlReporter').innerText = item.Reported_By ? item.Reported_By.split(' (')[0] : 'Unknown';
             document.getElementById('dtlDueDate').innerText = formatDateShort(item.Due_Date);
