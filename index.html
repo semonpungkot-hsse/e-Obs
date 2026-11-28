@@ -1985,14 +1985,40 @@
         }
 
         function isPositiveFinding(findingVal) {
-            return String(findingVal || '').trim().toLowerCase().includes('positive');
+            const f = String(findingVal || '').trim().toLowerCase();
+            return f.includes('positive') || f.includes('positif');
+        }
+
+        function getFindingTypeBadge(findingRaw) {
+            const raw = String(findingRaw || '').trim();
+            const f = raw.toLowerCase();
+            if (f.includes('act')) {
+                return { code: 'UA', style: 'bg-rose-50 text-rose-600 border-rose-200' };
+            }
+            if (f.includes('cond')) {
+                return { code: 'UC', style: 'bg-amber-50 text-amber-700 border-amber-200' };
+            }
+            if (f.includes('positive') || f.includes('positif')) {
+                return { code: 'PO', style: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+            }
+            if (f.includes('near miss') || f.includes('nearmiss')) {
+                return { code: 'NM', style: 'bg-purple-50 text-purple-700 border-purple-200' };
+            }
+            const words = raw.split(/\s+/).filter(Boolean);
+            const fallbackCode = words.length >= 2
+                ? (words[0][0] + words[1][0]).toUpperCase()
+                : (raw.slice(0, 2).toUpperCase() || 'OB');
+            return { code: fallbackCode, style: 'bg-slate-100 text-slate-700 border-slate-200' };
         }
 
         function handleFindingTypeChange() {
-            const fType = document.getElementById('findingType').value;
+            const fTypeEl = document.getElementById('findingType');
             const severitySelect = document.getElementById('severity');
             const correctiveInput = document.getElementById('correctiveAction');
             const statusBadge = document.getElementById('autoStatusBadge');
+            if (!fTypeEl || !severitySelect || !correctiveInput) return;
+
+            const fType = fTypeEl.value;
             const isEditMode = document.getElementById('editObsId') && document.getElementById('editObsId').value.trim() !== '';
 
             if (isPositiveFinding(fType)) {
@@ -3995,16 +4021,9 @@
                     statusIconColor = 'text-amber-500';
                 }
 
-                const findingLower = String(item.Type_of_Finding || '').toLowerCase();
-                let typeCode = 'UC';
-                let typeBadgeStyle = 'bg-amber-50 text-amber-700 border-amber-200';
-                if (findingLower.includes('act')) {
-                    typeCode = 'UA';
-                    typeBadgeStyle = 'bg-rose-50 text-rose-600 border-rose-200';
-                } else if (findingLower.includes('positive')) {
-                    typeCode = 'PO';
-                    typeBadgeStyle = 'bg-emerald-50 text-emerald-700 border-emerald-200';
-                }
+                const findingBadge = getFindingTypeBadge(item.Type_of_Finding);
+                const typeCode = findingBadge.code;
+                const typeBadgeStyle = findingBadge.style;
 
                 const fallbackIcon = getHazardLucideIcon(item.Type_of_Hazard);
                 const hasValidPhoto = item.Photo_of_Finding_URL && !String(item.Photo_of_Finding_URL).startsWith('ERROR');

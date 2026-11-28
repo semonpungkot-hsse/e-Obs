@@ -19,6 +19,7 @@ Dokumen ini adalah **pedoman wajib bagi AI Assistant** saat membaca, memodifikas
    - Urutan form `Observation Info`: `Contractor` -> `Location` -> `Date & Time` (dengan `#customDateToggle`) -> `Observation Detail` (dengan `#btnAiAnalyze`) -> `Type of Finding` -> `Type of Hazard`.
    - Setiap perubahan `#findingType` (termasuk dari hasil AI) wajib memanggil `handleFindingTypeChange()`.
    - Status kanonik observasi adalah **`Open`**, **`In Progress`**, dan **`Closed`** (`normalizeStatus()` tetap memetakan nilai lama `"Pending"` dari Google Sheets ke `"In Progress"` agar backward-compatible).
+   - **Defensive Default Fallbacks**: Semua pemetaan warna, badge, dan ikon untuk dropdown dinamis dari `Master_Settings` (`getFindingTypeBadge`, `getSeverityBadgeClass`, `getHazardLucideIcon`) **wajib** memiliki fallback default (`slate` / `shield-alert` / inisial 2 huruf) agar penambahan atau perubahan item dropdown di Google Sheets tidak pernah menyebabkan crash.
 4. **Kompatibilitas Single-File Frontend**:
    - `index.html` dirancang tanpa *build step* (Tailwind CDN + Vanilla JS). Jangan menambahkan `import`/`export` ES module yang membutuhkan bundler kecuali diminta eksplisit untuk migrasi arsitektur.
 
