@@ -51,9 +51,15 @@ e.Obs/
 ├── netlify/
 │   └── functions/
 │       └── gateway.js                # Netlify Function: Load Balancer, Edge Proxy & Groq AI Gateway
+├── functions/
+│   └── api/
+│       ├── gateway.js                # Cloudflare Pages Function: Load Balancer, Edge Cache & Groq AI
+│       └── data.js                   # Alias route /api/data untuk Cloudflare Pages
 ├── dev-server.js                     # Server lokal zero-dependency untuk development
 ├── .env.example                      # Template environment variables
 ├── .gitignore                        # Mengecualikan .env dan folder build/cache
+├── DEPLOY_NETLIFY.md                 # Panduan lengkap hosting & deploy di Netlify
+├── DEPLOY_CLOUDFLARE.md              # Panduan lengkap hosting & deploy di Cloudflare Pages
 ├── PRD.md                            # Product Requirements Document & Blueprint Sistem
 └── AI_RULES_AND_SKILLS.md            # Pedoman Rules, Kontrak API & Playbook untuk AI Assistant
 ```
@@ -84,13 +90,9 @@ e.Obs/
 3. Klik **Deploy > New deployment** (atau **Manage deployments > Edit > New version**) sebagai **Web App** (`Execute as: Me`, `Who has access: Anyone`).
 4. Salin URL Web App. *(Opsional: buat 1–2 deployment tambahan di akun Google lain untuk `GAS_NODES` Read Load Balancing).*
 
-### 2. Netlify
-1. Hubungkan repository GitHub ini ke Netlify.
-2. Tambahkan Environment Variables di **Site Settings > Environment Variables**:
-   - `GAS_PRIMARY_URL`: URL Web App GAS utama (Read/Write).
-   - `GAS_NODES`: Daftar URL Web App GAS dipisahkan koma (Read Load Balancer).
-   - `GROQ_API_KEY`: API key Groq untuk fitur **AI HSE Assist**.
-3. Deploy site — Netlify otomatis mengaktifkan `/api/gateway` sesuai `netlify.toml`.
+### 2. Hosting Frontend & API Gateway (Pilih Salah Satu)
+- **[DEPLOY_NETLIFY.md](./DEPLOY_NETLIFY.md)** — Panduan lengkap deploy di **Netlify** (`netlify/functions/gateway.js`).
+- **[DEPLOY_CLOUDFLARE.md](./DEPLOY_CLOUDFLARE.md)** — Panduan lengkap deploy di **Cloudflare Pages** (`functions/api/gateway.js`).
 
 ---
 
@@ -98,3 +100,5 @@ e.Obs/
 
 - **[PRD.md](./PRD.md)** — Spesifikasi lengkap produk, arsitektur caching, state-machine, dan skema Google Sheets.
 - **[AI_RULES_AND_SKILLS.md](./AI_RULES_AND_SKILLS.md)** — Aturan teknis, kontrak API `/api/gateway`, dan panduan pengembangan lanjutan.
+- **[DEPLOY_NETLIFY.md](./DEPLOY_NETLIFY.md)** — Panduan hosting di Netlify.
+- **[DEPLOY_CLOUDFLARE.md](./DEPLOY_CLOUDFLARE.md)** — Panduan hosting di Cloudflare Pages.
