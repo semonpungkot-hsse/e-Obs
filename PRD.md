@@ -107,10 +107,10 @@ e.Obs/
 | Status Saat Ini | Aktor Berwenang | Aksi | Efek Database |
 | :--- | :--- | :--- | :--- |
 | *(Baru)* | Observer | **Submit Observation** | Jika `Type_of_Finding` mengandung `"Positive"` -> `Closed` (`Rating = 5`). Lainnya -> `Open`. |
-| **`Open`** | Assignee (`Assigned_To`) | **TAKE ACTION** | Status -> `Pending`. Wajib unggah foto bukti (`Close_Out_Evidence_URL`) & catatan tindakan. |
-| **`Open` / `Pending`** | Observer (`Reported_By`) | **Edit Data / Delete** | Hanya pembuat laporan asli yang dapat mengubah atau menghapus. |
-| **`Pending`** | Observer (`Reported_By`) | **REOPEN** | Status -> `Open`. Bukti perbaikan & `Rating` dikosongkan. |
-| **`Pending`** | Observer (`Reported_By`) | **CONFIRM & RATE** | Status -> `Closed` permanen, menyimpan `Rating` (1–5). |
+| **`Open`** | Assignee (`Assigned_To`) | **TAKE ACTION** | Status -> `In Progress`. Wajib unggah foto bukti (`Close_Out_Evidence_URL`) & catatan tindakan. |
+| **`Open` / `In Progress`** | Observer (`Reported_By`) | **Edit Data / Delete** | Hanya pembuat laporan asli yang dapat mengubah atau menghapus. |
+| **`In Progress`** | Observer (`Reported_By`) | **REOPEN** | Status -> `Open`. Bukti perbaikan & `Rating` dikosongkan. |
+| **`In Progress`** | Observer (`Reported_By`) | **CONFIRM & RATE** | Status -> `Closed` permanen, menyimpan `Rating` (1–5). |
 
 - **Brute-Force Shield**: Lockout progresif per `deviceId` (gagal ke-3: 1 jam, ke-4: 10 hari, ke-5+: 10 tahun) + honeypot `#botTrapField`.
 - **Formula Injection Guard**: `sanitizeSheetText()` menambahkan prefiks `'` untuk input yang diawali `=`, `+`, `-`, `@`.

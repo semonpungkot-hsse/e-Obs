@@ -698,10 +698,10 @@
                         <span class="w-2 h-2 rounded-full bg-rose-500 pointer-events-none"></span>
                         OPEN
                     </button>
-                    <button type="button" onclick="filterFeed('Pending')" data-status="Pending"
+                    <button type="button" onclick="filterFeed('In Progress')" data-status="In Progress"
                         class="filter-btn shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-bold tracking-wide transition-all bg-white text-slate-600 border border-slate-200 cursor-pointer">
                         <span class="w-2 h-2 rounded-full bg-amber-500 pointer-events-none"></span>
-                        PENDING
+                        IN PROGRESS
                     </button>
                     <button type="button" onclick="filterFeed('Closed')" data-status="Closed"
                         class="filter-btn shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-bold tracking-wide transition-all bg-white text-slate-600 border border-slate-200 cursor-pointer">
@@ -1211,9 +1211,9 @@
                             Status</label>
                         <div id="targetStatusBanner"
                             class="w-full bg-amber-50 border border-amber-200 rounded-xl px-4 py-3.5 flex items-center gap-2 font-bold text-amber-800 text-sm">
-                            <span class="dot dot-yellow"></span> Pending (Review by Observer)
+                            <span class="dot dot-yellow"></span> In Progress (Review by Observer)
                         </div>
-                        <input type="hidden" id="actionStatus" value="Pending">
+                        <input type="hidden" id="actionStatus" value="In Progress">
                     </div>
 
                     <div id="ratingInputSection"
@@ -2004,7 +2004,7 @@
         function normalizeStatus(rawStatus) {
             const s = String(rawStatus || '').trim().toLowerCase();
             if (s === 'open' || s === 'reopen' || s === 're-open') return 'Open';
-            if (s.includes('pending') || s.includes('progress') || s.includes('review') || s.includes('wait')) return 'Pending';
+            if (s.includes('pending') || s.includes('progress') || s.includes('review') || s.includes('wait')) return 'In Progress';
             if (s.includes('close') || s.includes('resolve') || s.includes('done')) return 'Closed';
             return 'Open';
         }
@@ -2055,14 +2055,14 @@
                 if (splitIdx > -1) {
                     const header = lastPart.substring(0, splitIdx).trim();
                     const note = lastPart.substring(splitIdx + 2).trim();
-                    const upperStatus = item.Status === 'Closed' ? 'CLOSED & VERIFIED' : (item.Status === 'Pending' ? 'ACTION SUBMITTED' : 'REOPENED / UPDATED');
+                    const upperStatus = item.Status === 'Closed' ? 'CLOSED & VERIFIED' : (item.Status === 'In Progress' ? 'ACTION SUBMITTED' : 'REOPENED / UPDATED');
                     return {
                         statusLabel: `${upperStatus} (${header})`,
                         noteText: note
                     };
                 }
             }
-            const defaultLabel = item.Status === 'Closed' ? 'RESOLVED' : (item.Status === 'Pending' ? 'PENDING VERIFICATION' : 'AWAITING ACTION');
+            const defaultLabel = item.Status === 'Closed' ? 'RESOLVED' : (item.Status === 'In Progress' ? 'IN PROGRESS VERIFICATION' : 'AWAITING ACTION');
             return {
                 statusLabel: defaultLabel,
                 noteText: rawAction || 'No corrective action note yet.'
@@ -2764,9 +2764,9 @@
                     if (editItem.Status === 'Closed') {
                         statusBadge.className = 'w-full min-h-[52px] bg-emerald-50 border border-emerald-200 rounded-xl px-3 flex items-center justify-center gap-2 text-xs font-bold text-emerald-700 select-none';
                         statusBadge.innerHTML = '<span class="dot dot-green"></span><span>Status: Closed</span>';
-                    } else if (editItem.Status === 'Pending') {
+                    } else if (editItem.Status === 'In Progress') {
                         statusBadge.className = 'w-full min-h-[52px] bg-amber-50 border border-amber-200 rounded-xl px-3 flex items-center justify-center gap-2 text-xs font-bold text-amber-800 select-none';
-                        statusBadge.innerHTML = '<span class="dot dot-yellow"></span><span>Status: Pending</span>';
+                        statusBadge.innerHTML = '<span class="dot dot-yellow"></span><span>Status: In Progress</span>';
                     } else {
                         statusBadge.className = 'w-full min-h-[52px] bg-red-50 border border-red-200 rounded-xl px-3 flex items-center justify-center gap-2 text-xs font-bold text-red-700 select-none';
                         statusBadge.innerHTML = '<span class="dot dot-red"></span><span>Status: Open</span>';
@@ -3951,7 +3951,7 @@
                     borderLeft = 'border-l-4 border-l-emerald-500';
                     statusIcon = 'check-circle-2';
                     statusIconColor = 'text-emerald-600';
-                } else if (item.Status === 'Pending') {
+                } else if (item.Status === 'In Progress') {
                     borderLeft = 'border-l-4 border-l-amber-500';
                     statusIcon = 'clock';
                     statusIconColor = 'text-amber-500';
@@ -4282,7 +4282,7 @@
             if (cleanStatus === 'Closed') {
                 statusBadge.className = "w-8 h-8 rounded-full border flex items-center justify-center bg-emerald-50 text-emerald-600 border-emerald-200";
                 statusBadge.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`;
-            } else if (cleanStatus === 'Pending') {
+            } else if (cleanStatus === 'In Progress') {
                 statusBadge.className = "w-8 h-8 rounded-full border flex items-center justify-center bg-amber-50 text-amber-500 border-amber-200";
                 statusBadge.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`;
             } else {
@@ -4403,7 +4403,7 @@
                             <i class="fa-solid fa-lock mr-1 text-gray-400"></i> Status <strong>Open</strong>: Assigned to <strong>${escapeHTML(item.Assigned_To || 'Unassigned')}</strong> to Take Action.
                         </div>`;
                 }
-            } else if (item.Status === 'Pending') {
+            } else if (item.Status === 'In Progress') {
                 footer.classList.remove('hidden');
                 if (isReporter) {
                     buttonsContainer.innerHTML = `
@@ -4419,7 +4419,7 @@
                     const cleanReporter = item.Reported_By ? item.Reported_By.split(' (')[0] : 'Observer';
                     buttonsContainer.innerHTML = `
                         <div class="w-full py-3.5 px-4 bg-amber-50 rounded-xl text-center text-amber-800 font-semibold text-xs border border-amber-200">
-                            <i class="fa-solid fa-hourglass-half mr-1 text-amber-600"></i> Status <strong>Pending</strong>: Waiting for verification & rating by <strong>${escapeHTML(cleanReporter)}</strong>.
+                            <i class="fa-solid fa-hourglass-half mr-1 text-amber-600"></i> Status <strong>In Progress</strong>: Waiting for verification & rating by <strong>${escapeHTML(cleanReporter)}</strong>.
                         </div>`;
                 }
             }
@@ -4523,8 +4523,8 @@
             clearFieldValidation('dropzoneAction');
 
             if (mode === 'reopen') {
-                if (currentStatus !== 'Pending') {
-                    return showToast("Only Pending observations can be reopened!", "error");
+                if (currentStatus !== 'In Progress') {
+                    return showToast("Only In Progress observations can be reopened!", "error");
                 }
                 if (!isSamePerson(activeDetailItem.Reported_By, currentUserName)) {
                     return showToast("Only the observer who created this report can Reopen it!", "error");
@@ -4542,8 +4542,8 @@
                 btnSubmit.className = 'w-full min-h-[56px] bg-red-600 text-white font-bold rounded-xl shadow-[0_8px_20px_rgba(220,38,38,0.3)] active:scale-95 flex items-center justify-center gap-2 mt-4 transition-transform tracking-wide uppercase cursor-pointer';
                 btnText.innerText = 'Reopen Observation';
             } else if (mode === 'confirmClose') {
-                if (currentStatus !== 'Pending') {
-                    return showToast("Only Pending observations can be confirmed!", "error");
+                if (currentStatus !== 'In Progress') {
+                    return showToast("Only In Progress observations can be confirmed!", "error");
                 }
                 if (!isSamePerson(activeDetailItem.Reported_By, currentUserName)) {
                     return showToast("Only the observer who created this report can Confirm & Rate!", "error");
@@ -4570,8 +4570,8 @@
                 }
                 modalTitle.innerText = 'Take Corrective Action';
                 targetBanner.className = 'w-full bg-amber-50 border border-amber-200 rounded-xl px-4 py-3.5 flex items-center gap-2 font-bold text-amber-800 text-sm';
-                targetBanner.innerHTML = '<span class="dot dot-yellow"></span> Pending (Waiting Observer Verification)';
-                document.getElementById('actionStatus').value = 'Pending';
+                targetBanner.innerHTML = '<span class="dot dot-yellow"></span> In Progress (Waiting Observer Verification)';
+                document.getElementById('actionStatus').value = 'In Progress';
                 ratingSection.classList.add('hidden');
                 noteLabel.innerText = 'Action Remark *';
                 noteInput.placeholder = 'Describe the corrective action taken...';
@@ -4687,7 +4687,7 @@
             } else if (mode === 'confirmClose') {
                 showToast(`Confirmed & Closed dengan rating ${ratingVal}★!`, 'success', 'Verified');
             } else {
-                showToast('Action terkirim! Status menjadi Pending.', 'info', 'Instant Update');
+                showToast('Action terkirim! Status menjadi In Progress.', 'info', 'Instant Update');
             }
 
             setBgSyncStatus(true);

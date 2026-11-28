@@ -74,7 +74,7 @@ function doGet(e) {
     if (action === 'getSettings') {
       return createJsonResponse({ status: "Success", settings: getMasterSettings() });
     }
-    
+
     try {
       let html = HtmlService.createHtmlOutputFromFile('index')
         .setTitle(SCRIPT_NAME)
@@ -143,7 +143,7 @@ function doPost(e) {
       if (lock.hasLock()) {
         lock.releaseLock();
       }
-    } catch (unlockErr) {}
+    } catch (unlockErr) { }
   }
 }
 
@@ -227,7 +227,7 @@ function handleLogin(accessCode, deviceId) {
 
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   let sheet = ss.getSheetByName('user');
-  
+
   if (!sheet) {
     sheet = ss.insertSheet('user');
     sheet.getRange(1, 1, 1, 4).setValues([['Access_Code', 'Name', 'Jabatan', 'Company']]).setFontWeight('bold');
@@ -243,7 +243,7 @@ function handleLogin(accessCode, deviceId) {
     const uName = String(data[i][1] || '').trim();
     const uJabatan = String(data[i][2] || '').trim();
     const uCompany = String(data[i][3] || '').trim();
-    
+
     if (uName) {
       allUsers.push({ name: uName, jabatan: uJabatan, company: uCompany });
     }
@@ -301,7 +301,7 @@ function getMasterSettings() {
   try {
     const cachedRaw = cache.get('SETTINGS_CACHE');
     if (cachedRaw) return JSON.parse(cachedRaw);
-  } catch (e) {}
+  } catch (e) { }
 
   const ss = SpreadsheetApp.openById(getReadSpreadsheetId());
   let sheet = ss.getSheetByName('Master_Settings');
@@ -375,7 +375,7 @@ function getMasterSettings() {
   };
   try {
     cache.put('SETTINGS_CACHE', JSON.stringify(resultSettings), 600);
-  } catch (e) {}
+  } catch (e) { }
   return resultSettings;
 }
 
@@ -385,23 +385,23 @@ function getMasterSettings() {
 function processSubmission(data) {
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   let sheet = ss.getSheetByName('Data_Observations');
-  
+
   const defaultHeaders = [
-    'Timestamp', 
-    'Observation_ID', 
-    'Date', 
-    'Week', 
+    'Timestamp',
+    'Observation_ID',
+    'Date',
+    'Week',
     'Location',
-    'General_Contractor', 
-    'Type_of_Finding', 
-    'Type_of_Hazard', 
-    'Finding_Description', 
-    'Photo_of_Finding_URL', 
-    'Finding_Severity', 
-    'Corrective_Action', 
-    'Due_Date', 
-    'Status', 
-    'Close_Out_Evidence_URL', 
+    'General_Contractor',
+    'Type_of_Finding',
+    'Type_of_Hazard',
+    'Finding_Description',
+    'Photo_of_Finding_URL',
+    'Finding_Severity',
+    'Corrective_Action',
+    'Due_Date',
+    'Status',
+    'Close_Out_Evidence_URL',
     'Reported_By',
     'Assigned_To',
     'Rating'
@@ -447,7 +447,7 @@ function processSubmission(data) {
   const initialStatus = isPositiveClosed ? 'Closed' : 'Open';
 
   const rowData = new Array(headerRow.length).fill("");
-  
+
   function setVal(colName, val) {
     if (colMap[colName] !== undefined) {
       rowData[colMap[colName]] = val !== undefined ? val : "";
@@ -474,8 +474,8 @@ function processSubmission(data) {
   setVal('Rating', isPositiveClosed ? 5 : "");
 
   sheet.appendRow(rowData);
-  return { 
-    status: "Success", 
+  return {
+    status: "Success",
     observationId: obsId,
     imageUrl: imageUrl,
     autoStatus: initialStatus,
@@ -525,8 +525,8 @@ function updateObservation(data) {
     if (String(allData[i][obsIdCol - 1]).trim() === targetId) {
       const rowNum = i + 1;
       const rawCurrentStatus = String(allData[i][statusCol - 1] || 'Open').trim().toLowerCase();
-      const currentStatus = (rawCurrentStatus.indexOf('pending') > -1 || rawCurrentStatus.indexOf('progress') > -1) ? 'pending' : (rawCurrentStatus.indexOf('close') > -1 ? 'closed' : 'open');
-      const requestedStatus = String(data.newStatus || 'Pending').trim();
+      const currentStatus = (rawCurrentStatus.indexOf('pending') > -1 || rawCurrentStatus.indexOf('progress') > -1) ? 'in_progress' : (rawCurrentStatus.indexOf('close') > -1 ? 'closed' : 'open');
+      const requestedStatus = String(data.newStatus || 'In Progress').trim();
       const reqLower = requestedStatus.toLowerCase();
 
       const rowAssignee = assignedCol ? String(allData[i][assignedCol - 1] || '') : '';
@@ -536,11 +536,12 @@ function updateObservation(data) {
         return { status: "Error", message: "Observation is already Closed and locked." };
       }
 
-      if (reqLower !== 'pending' && reqLower !== 'closed' && reqLower !== 'open') {
+      const isReqInProgress = (reqLower === 'in progress' || reqLower === 'pending');
+      if (!isReqInProgress && reqLower !== 'closed' && reqLower !== 'open') {
         return { status: "Error", message: "Invalid target status: " + requestedStatus };
       }
 
-      if (reqLower === 'pending') {
+      if (isReqInProgress) {
         if (currentStatus !== 'open') {
           return { status: "Error", message: "Take Action is only allowed when status is Open." };
         }
@@ -551,8 +552,8 @@ function updateObservation(data) {
           return { status: "Error", message: "Close-out evidence photo is required to Take Action." };
         }
       } else if (reqLower === 'closed' || reqLower === 'open') {
-        if (currentStatus !== 'pending') {
-          return { status: "Error", message: "Only Pending observations can be Confirmed or Reopened." };
+        if (currentStatus !== 'in_progress') {
+          return { status: "Error", message: "Only In Progress observations can be Confirmed or Reopened." };
         }
         if (rowReporter && !isSamePersonServer(rowReporter, actionBy)) {
           return { status: "Error", message: "Unauthorized: Only the original Observer can verify, rate, or reopen." };
@@ -573,9 +574,9 @@ function updateObservation(data) {
         rowValues[evidenceCol - 1] = "";
       }
 
-      const canonicalStatus = reqLower === 'pending' ? 'Pending' : (reqLower === 'closed' ? 'Closed' : 'Open');
+      const canonicalStatus = isReqInProgress ? 'In Progress' : (reqLower === 'closed' ? 'Closed' : 'Open');
       rowValues[statusCol - 1] = canonicalStatus;
-      
+
       let savedRating = "";
       if (reqLower === 'closed' && data.rating && ratingCol) {
         savedRating = Math.min(5, Math.max(1, Number(data.rating) || 5));
@@ -591,9 +592,9 @@ function updateObservation(data) {
       rowValues[actionCol - 1] = sanitizeSheetText(updatedActionText);
 
       sheet.getRange(rowNum, 1, 1, headers.length).setValues([rowValues]);
-      
-      return { 
-        status: "Success", 
+
+      return {
+        status: "Success",
         message: "Observation Updated Successfully!",
         updatedAction: updatedActionText,
         closeImageUrl: uploadedEvidenceUrl,
@@ -613,17 +614,17 @@ function processAndSaveImage(base64Data, mimeType, fileNamePrefix) {
   try {
     const folder = DriveApp.getFolderById(FOLDER_ID);
     const strippedPrefix = String(base64Data).replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
-    const cleanBase64 = strippedPrefix.replace(/\s/g, ''); 
+    const cleanBase64 = strippedPrefix.replace(/\s/g, '');
     const decodedFile = Utilities.base64Decode(cleanBase64);
     const blob = Utilities.newBlob(decodedFile, mimeType || "image/jpeg", `${fileNamePrefix}.jpg`);
     const file = folder.createFile(blob);
-    
-    try { 
-      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); 
-    } catch (shareError) { 
-      Logger.log("Sharing error (ignored): " + shareError); 
+
+    try {
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    } catch (shareError) {
+      Logger.log("Sharing error (ignored): " + shareError);
     }
-    
+
     return `https://drive.google.com/thumbnail?id=${file.getId()}&sz=w1000`;
   } catch (e) {
     console.error("processAndSaveImage Error:", e);

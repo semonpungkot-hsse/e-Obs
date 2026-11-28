@@ -18,6 +18,7 @@ Dokumen ini adalah **pedoman wajib bagi AI Assistant** saat membaca, memodifikas
    - Dropdown `#assignedTo` **wajib** selalu terfilter berdasarkan `#contractor` (`isSameCompany`). Jangan pernah menampilkan semua user dari semua perusahaan di dropdown `Assign To`.
    - Urutan form `Observation Info`: `Contractor` -> `Location` -> `Date & Time` (dengan `#customDateToggle`) -> `Observation Detail` (dengan `#btnAiAnalyze`) -> `Type of Finding` -> `Type of Hazard`.
    - Setiap perubahan `#findingType` (termasuk dari hasil AI) wajib memanggil `handleFindingTypeChange()`.
+   - Status kanonik observasi adalah **`Open`**, **`In Progress`**, dan **`Closed`** (`normalizeStatus()` tetap memetakan nilai lama `"Pending"` dari Google Sheets ke `"In Progress"` agar backward-compatible).
 4. **Kompatibilitas Single-File Frontend**:
    - `index.html` dirancang tanpa *build step* (Tailwind CDN + Vanilla JS). Jangan menambahkan `import`/`export` ES module yang membutuhkan bundler kecuali diminta eksplisit untuk migrasi arsitektur.
 
