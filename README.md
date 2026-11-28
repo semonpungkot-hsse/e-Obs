@@ -17,12 +17,19 @@ Aplikasi pelaporan dan pemantauan observasi K3 (**Health, Safety & Environment**
    - Backend membaca dari baris terbaru dengan `?cursor=OBS_ID&limit=25` dan proyeksi ringkas (`?fields=summary`).
    - Frontend merender bertahap per 25 kartu via `IntersectionObserver`, serta melakukan *lazy-fetch* (`?action=getDetail&id=...`) saat detail observasi dibuka.
 
-3. **Load Balancer Google Apps Script**:
+3. **Load Balancer Google Apps Script & Cache Settings**:
    - **Write Split**: Semua `POST` dikirim ke `GAS_PRIMARY_URL` (dilindungi `LockService`).
    - **Read Split & Failover**: Semua `GET` didistribusikan Round-Robin ke `GAS_NODES` dengan *automatic failover* jika node sibuk/timeout.
+   - `Master_Settings` di-cache di `CacheService` (`SETTINGS_CACHE`) selama 10 menit, dan `appsscript.json` memakai timezone `Asia/Makassar` (WITA / UTC+8).
    - URL GAS dan API key tersembunyi sepenuhnya di server (tidak ada di `index.html`).
 
-4. **Form Observasi Cerdas & AI HSE Assist**:
+4. **Installable Mobile PWA & Native UX**:
+   - **PWA Siap Install**: Lengkap dengan `manifest.webmanifest`, ikon (`icons/icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `icon.svg`), dan tombol **Install App** (`beforeinstallprompt`).
+   - **Splash Screen + Early Preload**: Animasi **HSSE Technology** menyamarkan proses preload `IndexedDB` dan *warm-up* GAS di latar belakang sejak `DOMContentLoaded`.
+   - **Offline Outbox & Auto-Sync**: Laporan baru dan *follow-up action* yang dibuat saat offline otomatis masuk antrean `outbox` IndexedDB dan terkirim saat koneksi kembali.
+   - **Native Feel**: Pull-to-Refresh, *haptic feedback* (`navigator.vibrate`), banner mode offline, serta tombol **Support WhatsApp** di halaman login.
+
+5. **Form Observasi Cerdas & AI HSE Assist**:
    - **Urutan Form Terstruktur**: `Contractor` -> `Location` -> `Date & Time` (otomatis *current timestamp* dengan toggle `Custom`) -> `Observation Detail` -> `Type of Finding` -> `Type of Hazard`.
    - **Filter `Assign To` per Company**: Dropdown PIC otomatis hanya menampilkan user dari company/contractor yang dipilih.
    - **AI HSE Assist (Groq)**: Mengisi otomatis *Type of Finding*, *Type of Hazard*, *Severity*, dan *Recommendation Action* layaknya Senior HSE Expert.
@@ -34,10 +41,12 @@ Aplikasi pelaporan dan pemantauan observasi K3 (**Health, Safety & Environment**
 
 ```text
 e.Obs/
-├── index.html                        # Frontend SPA (UI, IndexedDB SWR, Infinite Scroll, AI Assist)
-├── sw.js                             # Service Worker (App Shell & CDN Caching)
-├── code.js                           # Google Apps Script Backend (API, CacheService Chunking, Sheets & Drive)
-├── appsscript.json                   # Konfigurasi Manifest Apps Script
+├── index.html                        # Frontend PWA (UI, IndexedDB SWR + Outbox, Splash Preload, AI Assist)
+├── manifest.webmanifest              # Web App Manifest untuk Install PWA di Android & iOS
+├── icons/                            # Ikon PWA (icon.svg, icon-192.png, icon-512.png, apple-touch-icon.png)
+├── sw.js                             # Service Worker (App Shell, Manifest, Icons & CDN Caching)
+├── code.js                           # Google Apps Script Backend (API, CacheService Chunking, Settings Cache)
+├── appsscript.json                   # Konfigurasi Manifest Apps Script (TimeZone Asia/Makassar)
 ├── netlify.toml                      # Konfigurasi Redirect /api/* & Cache Headers
 ├── netlify/
 │   └── functions/

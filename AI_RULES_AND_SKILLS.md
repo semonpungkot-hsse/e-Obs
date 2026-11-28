@@ -9,10 +9,11 @@ Dokumen ini adalah **pedoman wajib bagi AI Assistant** saat membaca, memodifikas
 1. **Jangan pernah menaruh secret/URL backend di `index.html`**:
    - Dilarang menaruh URL `https://script.google.com/macros/s/.../exec` atau `GROQ_API_KEY` di client-side (`index.html`, `sw.js`).
    - Semua panggilan API client wajib melalui `SCRIPT_URL = '/api/gateway'`.
-2. **Jangan merusak mekanisme Caching & Optimistic UI**:
+2. **Jangan merusak mekanisme Caching, Offline Outbox & Optimistic UI**:
    - Semua operasi tulis di `code.js` (`doPost`) **wajib** memanggil `invalidateFeedCache()` setelah `SpreadsheetApp.flush()` jika `res.status === 'Success'`.
-   - `CacheService.getScriptCache()` memiliki batas **100 KB per key**; selalu pertahankan mekanisme chunking (`FEED_CACHE_CHUNK_SIZE = 90000`).
-   - Di `index.html`, mutasi lokal wajib memperbarui `allFeedData`, `obsDB` (via `saveFeedToCache`), dan `pendingLocalMutations` dengan mekanisme rollback jika server menolak.
+   - `CacheService.getScriptCache()` memiliki batas **100 KB per key**; selalu pertahankan mekanisme chunking (`FEED_CACHE_CHUNK_SIZE = 90000`) dan `SETTINGS_CACHE` (600 detik).
+   - Di `index.html`, mutasi lokal wajib memperbarui `allFeedData`, `obsDB` (via `saveFeedToCache` + `enqueueOutbox` saat offline), dan `pendingLocalMutations` dengan mekanisme rollback jika server menolak.
+   - Setiap perubahan aset shell/ikon wajib menaikkan versi cache di `sw.js` (`APP_SHELL_CACHE`) agar client PWA mendapat update bersih.
 3. **Pertahankan aturan bisnis Form & Role**:
    - Dropdown `#assignedTo` **wajib** selalu terfilter berdasarkan `#contractor` (`isSameCompany`). Jangan pernah menampilkan semua user dari semua perusahaan di dropdown `Assign To`.
    - Urutan form `Observation Info`: `Contractor` -> `Location` -> `Date & Time` (dengan `#customDateToggle`) -> `Observation Detail` (dengan `#btnAiAnalyze`) -> `Type of Finding` -> `Type of Hazard`.

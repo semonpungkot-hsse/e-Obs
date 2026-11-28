@@ -48,9 +48,10 @@ e.Obs/
 
 ## 3. Strategi Caching 5-Lapis & Pagination
 
-1. **Stale-While-Revalidate (SWR) via IndexedDB (`obsDB`)**:
-   - `showApp()` membaca `eobs_swr_db` secara *asynchronous* (< 20 ms) dan langsung merender feed tanpa *loading spinner* penuh.
-   - Secara paralel di latar belakang, `fetchFeed()` melakukan sinkronisasi.
+1. **Stale-While-Revalidate (SWR) & Offline Outbox via IndexedDB (`obsDB` v2)**:
+   - `bootstrapAppEarly()` berjalan di `DOMContentLoaded` bersamaan dengan animasi `#splashScreen`: merender data dari `eobs_swr_db` (< 20 ms) dan melakukan *pre-warm* GAS/Netlify Edge Cache di latar belakang (`window.__splashDataReady`).
+   - Store `outbox` menyimpan transaksi `newReport` dan `updateReport` yang gagal kirim saat offline, lalu otomatis melakukan replay (`flushOfflineOutbox()`) saat sinyal kembali (`online` event).
+   - Dilengkapi fitur native mobile: **Install PWA (`#btnInstallPwa`)**, **Pull-to-Refresh**, **Haptic Feedback**, dan **Offline Banner**.
 2. **Delta Sync (`?etag=...` / `?since=...`)**:
    - `code.js` menyimpan versi data (`FEED_VERSION`, `FEED_LAST_UPDATED`) di `PropertiesService`.
    - Jika `etag` client sama dengan server, GAS membalas `{"status": "not_modified"}` (< 1 KB) tanpa membuka Spreadsheet.
