@@ -4747,7 +4747,8 @@
                     }
                 }).catch(err => {
                     setBgSyncStatus(false);
-                    showToast('Network unstable: Changes kept locally.', "error");
+                    obsDB.enqueueOutbox(payload);
+                    showToast('Offline: Perubahan disimpan di antrean & otomatis tersinkron saat online.', "info");
                 });
         }
 
