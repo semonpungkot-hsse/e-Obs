@@ -22,7 +22,7 @@
 
     <!-- Google Fonts -->
     <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&family=Poppins:wght@500;600;700&display=swap"
         rel="stylesheet">
 
     <!-- Lucide Icons & FontAwesome -->
@@ -356,6 +356,51 @@
             min-height: 42px !important;
             font-size: 13px !important;
         }
+
+        /* Splash Screen HSSE Technology */
+        .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
+        .tech-grid {
+            background-size: 32px 32px;
+            background-image:
+                linear-gradient(to right, rgba(5, 150, 105, 0.05) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(5, 150, 105, 0.05) 1px, transparent 1px);
+        }
+        @keyframes helmetDrop {
+            0% { opacity: 0; transform: translateY(-28px) scale(0.92); }
+            70% { opacity: 1; transform: translateY(3px) scale(1.01); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes brimSlide {
+            0% { opacity: 0; transform: scaleX(0.4); }
+            100% { opacity: 1; transform: scaleX(1); }
+        }
+        @keyframes gearRise {
+            0% { opacity: 0; transform: translateY(28px) rotate(-18deg) scale(0.92); }
+            70% { opacity: 1; transform: translateY(-2px) rotate(3deg) scale(1.01); }
+            100% { opacity: 1; transform: translateY(0) rotate(0deg) scale(1); }
+        }
+        @keyframes gearPulseIdle {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(4deg); }
+        }
+        @keyframes pulseRing {
+            0% { transform: scale(0.85); opacity: 0.55; }
+            100% { transform: scale(1.45); opacity: 0; }
+        }
+        @keyframes scanBeam {
+            0% { transform: translateY(-100%); opacity: 0; }
+            20%, 80% { opacity: 0.75; }
+            100% { transform: translateY(350%); opacity: 0; }
+        }
+        .anim-dome { transform-origin: center bottom; animation: helmetDrop 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .anim-brim { transform-origin: center center; opacity: 0; animation: brimSlide 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.18s forwards; }
+        .anim-gear-wrapper { transform-origin: 200px 260px; opacity: 0; animation: gearRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards; }
+        .anim-gear-idle { transform-origin: 200px 260px; animation: gearPulseIdle 3s ease-in-out 0.85s infinite; }
+        .pulse-circle { animation: pulseRing 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+        .scan-line { animation: scanBeam 2.4s ease-in-out infinite; }
+        .motto-transition { transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
+        .motto-exit { opacity: 0; transform: translateY(-6px); }
+        .motto-enter { opacity: 1; transform: translateY(0); }
     </style>
 </head>
 
@@ -363,9 +408,92 @@
 
     <div class="app-container relative">
 
+        <!-- SPLASH SCREEN HSSE TECHNOLOGY -->
+        <div id="splashScreen"
+            class="tech-grid absolute inset-0 bg-slate-50 z-[300] flex flex-col items-center justify-center px-6 select-none text-slate-800 overflow-hidden transition-opacity duration-500">
+            <div class="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
+                <div class="w-72 h-72 rounded-full bg-emerald-500/10 blur-3xl"></div>
+            </div>
+
+            <div class="relative z-10 w-full max-w-sm flex flex-col items-center text-center">
+                <div class="mb-6 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-emerald-200/80 shadow-sm backdrop-blur-sm">
+                    <span class="relative flex h-2 w-2">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-600"></span>
+                    </span>
+                    <span class="font-mono-tech text-[11px] font-semibold tracking-wider uppercase text-emerald-800">
+                        HSSE Smart System v4.0
+                    </span>
+                </div>
+
+                <div class="relative flex items-center justify-center w-44 h-48 mb-5">
+                    <div class="pulse-circle absolute w-36 h-36 rounded-full border-2 border-emerald-500/30 pointer-events-none"></div>
+                    <div class="pulse-circle absolute w-36 h-36 rounded-full border border-emerald-400/20 pointer-events-none" style="animation-delay: 1.1s;"></div>
+
+                    <div class="absolute inset-x-4 top-4 bottom-4 overflow-hidden rounded-2xl pointer-events-none z-20">
+                        <div class="scan-line w-full h-8 bg-gradient-to-b from-transparent via-emerald-400/20 to-emerald-500/40 border-b border-emerald-400/60"></div>
+                    </div>
+
+                    <svg id="hsseLogo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 460" class="w-36 h-40 drop-shadow-md relative z-10" fill="none">
+                        <g fill="#059669">
+                            <g class="anim-dome">
+                                <path d="M 35 190 C 35 125 65 75 112 52 L 101 190 Z" />
+                                <path d="M 119 190 L 136 32 Q 138 20 150 20 L 250 20 Q 262 20 264 32 L 281 190 Z" />
+                                <path d="M 365 190 C 365 125 335 75 288 52 L 299 190 Z" />
+                            </g>
+                            <rect class="anim-brim" x="18" y="202" width="364" height="32" rx="16" />
+                        </g>
+                        <g class="anim-gear-wrapper">
+                            <path class="anim-gear-idle" fill="#262626" d="M 24 260 L 116 260 A 84 84 0 0 0 284 260 L 376 260 L 372 296 L 335 304 A 142 142 0 0 1 322 336 L 348 364 L 318 398 L 285 380 A 142 142 0 0 1 248 396 L 234 432 L 166 432 L 152 396 A 142 142 0 0 1 115 380 L 82 398 L 52 364 L 78 336 A 142 142 0 0 1 65 304 L 28 296 Z" />
+                        </g>
+                    </svg>
+                </div>
+
+                <div class="mb-2">
+                    <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">
+                        HSSE <span class="text-emerald-600">TECHNOLOGY</span>
+                    </h1>
+                    <p class="text-xs font-medium text-slate-500 mt-0.5">
+                        Health, Safety, Security &amp; Environment
+                    </p>
+                </div>
+
+                <div class="w-full mt-5 bg-white/85 backdrop-blur-md border border-slate-200/80 rounded-2xl p-4 shadow-sm">
+                    <div class="flex items-center justify-between gap-2 mb-2.5 min-h-[24px]">
+                        <div class="flex items-center gap-2 overflow-hidden">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0"></span>
+                            <p id="mottoText" class="motto-transition motto-enter text-xs font-semibold text-slate-700 truncate text-left">
+                                Zero Accident, Powered by Smart Tech
+                            </p>
+                        </div>
+                        <span id="percentText" class="font-mono-tech text-xs font-bold text-emerald-700 shrink-0">0%</span>
+                    </div>
+
+                    <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/60">
+                        <div id="progressBar" class="h-full w-0 bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-400 rounded-full transition-all duration-100 ease-out"></div>
+                    </div>
+
+                    <div class="mt-2.5 flex items-center justify-between text-[11px] text-slate-400 font-mono-tech">
+                        <span id="systemModule">INIT_SAFETY_CORE...</span>
+                        <span class="text-emerald-600 font-medium">SECURE</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- LOGIN SCREEN + BRUTE-FORCE & BOT PROTECTION -->
         <div id="loginScreen"
             class="absolute inset-0 bg-slate-50 z-[100] flex flex-col items-center justify-center px-6 transition-opacity duration-300">
+            <!-- Tombol Konsultasi / Feedback & Support (WhatsApp) di Kanan Atas -->
+            <a href="https://wa.me/6281366303016?text=Halo%20Tim%20HSSE%20Tech%2C%20saya%20ingin%20konsultasi%20%2F%20memberikan%20feedback%20terkait%20aplikasi%20e.Obs."
+                target="_blank" rel="noopener noreferrer"
+                title="Konsultasi, Feedback & Support via WhatsApp"
+                class="absolute top-4 right-4 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white border border-emerald-200/90 shadow-xs hover:bg-emerald-50 active:scale-95 transition-all text-slate-700 z-10">
+                <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                    <i class="fa-brands fa-whatsapp text-xs"></i>
+                </span>
+                <span class="text-[11px] font-bold text-emerald-800 pr-0.5">Support</span>
+            </a>
             <div
                 class="w-24 h-24 bg-white rounded-[24px] flex items-center justify-center shadow-sm border border-emerald-100/80 mb-6 p-3.5">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 460" class="w-full h-full object-contain"
@@ -4543,6 +4671,64 @@
                 });
             });
         }
+
+        // Splash Screen Sequence (HSSE Technology)
+        (function initSplashScreen() {
+            const hsseMottos = [
+                { text: "Zero Accident, Powered by Smart Tech", module: "SAFETY_PROTOCOL_OK" },
+                { text: "Safety First, Innovation Always", module: "RISK_AI_MONITORING" },
+                { text: "Smart Protection for Every Worker", module: "PPE_DETECTION_ACTIVE" },
+                { text: "Digitalizing Safety, Securing Future", module: "GREEN_ENV_TELEMETRY" },
+                { text: "Sistem Siap — Selamat Bekerja!", module: "HSSE_READY_100%" }
+            ];
+
+            function startSplashSequence() {
+                const splash = document.getElementById('splashScreen');
+                const progressBar = document.getElementById('progressBar');
+                const percentText = document.getElementById('percentText');
+                const mottoText = document.getElementById('mottoText');
+                const systemModule = document.getElementById('systemModule');
+                if (!splash || !progressBar || !percentText || !mottoText || !systemModule) return;
+
+                let progress = 0;
+                let mottoIndex = 0;
+
+                const mottoInterval = setInterval(() => {
+                    mottoIndex++;
+                    if (mottoIndex < hsseMottos.length) {
+                        mottoText.classList.remove('motto-enter');
+                        mottoText.classList.add('motto-exit');
+                        setTimeout(() => {
+                            mottoText.textContent = hsseMottos[mottoIndex].text;
+                            systemModule.textContent = hsseMottos[mottoIndex].module;
+                            mottoText.classList.remove('motto-exit');
+                            mottoText.classList.add('motto-enter');
+                        }, 160);
+                    }
+                }, 620);
+
+                const progressInterval = setInterval(() => {
+                    const increment = progress < 40 ? 1.8 : (progress < 85 ? 1.4 : 2.0);
+                    progress = Math.min(100, progress + increment);
+                    const rounded = Math.floor(progress);
+                    progressBar.style.width = `${rounded}%`;
+                    percentText.textContent = `${rounded}%`;
+
+                    if (progress >= 100) {
+                        clearInterval(progressInterval);
+                        clearInterval(mottoInterval);
+                        mottoText.textContent = hsseMottos[hsseMottos.length - 1].text;
+                        systemModule.textContent = hsseMottos[hsseMottos.length - 1].module;
+                        setTimeout(() => {
+                            splash.classList.add('opacity-0', 'pointer-events-none');
+                            setTimeout(() => splash.classList.add('hidden'), 500);
+                        }, 280);
+                    }
+                }, 30);
+            }
+
+            window.addEventListener('DOMContentLoaded', startSplashSequence);
+        })();
     </script>
 </body>
 
