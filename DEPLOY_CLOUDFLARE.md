@@ -15,8 +15,12 @@ Panduan lengkap untuk men-deploy aplikasi **e.Obs (HSE Observations Mobile App)*
 
 ## 2. Langkah Deploy di Cloudflare Pages
 
+> [!IMPORTANT]
+> **Pilih Cloudflare Pages, BUKAN Cloudflare Workers!**
+> Di halaman **Workers & Pages > Create**, Cloudflare menampilkan pilihan *Workers* di bagian atas. Jangan pilih *Workers* (karena akan memicu error `wrangler: Automatic configuration cannot migrate Pages Functions to Workers yet`). Klik link kecil **"Looking to deploy Pages? Get started"** (tab **Pages**) di bagian bawah.
+
 1. Login ke [dash.cloudflare.com](https://dash.cloudflare.com).
-2. Di menu kiri, pilih **Workers & Pages > Create > Pages > Connect to Git**.
+2. Di menu kiri, pilih **Workers & Pages > Create > klik tab/link "Pages" (*Looking to deploy Pages? Get started*) > Connect to Git**.
 3. Pilih akun GitHub Anda dan pilih repository **`semonpungkot-hsse/e-Obs`**, lalu klik **Begin setup**.
 4. Isi konfigurasi build berikut:
    - **Project name**: `e-obs` *(nanti URL-nya menjadi `https://e-obs.pages.dev`)*
