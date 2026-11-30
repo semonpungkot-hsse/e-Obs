@@ -1,5 +1,5 @@
-const APP_SHELL_CACHE = 'eobs-app-shell-v3';
-const RUNTIME_ASSET_CACHE = 'eobs-runtime-assets-v3';
+const APP_SHELL_CACHE = 'eobs-app-shell-v4';
+const RUNTIME_ASSET_CACHE = 'eobs-runtime-assets-v4';
 
 const APP_SHELL_FILES = [
     '/',
