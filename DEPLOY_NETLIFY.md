@@ -25,6 +25,7 @@ Panduan lengkap untuk men-deploy aplikasi **e.Obs (HSE Observations Mobile App)*
      - `GAS_PRIMARY_URL`: URL Web App GAS utama (Read/Write dengan `LockService`).
      - `GAS_NODES`: Daftar URL Web App GAS dipisahkan koma (untuk Load Balancing `GET`). Jika baru punya 1 akun GAS, isi sama dengan `GAS_PRIMARY_URL`.
      - `GROQ_API_KEY`: API key Groq Anda untuk fitur **AI HSE Assist**.
+     - `TRACKER_GAS_URL` *(opsional)*: URL Web App GAS khusus untuk dashboard **Tracker** (`/api/tracker`). Jika kosong, otomatis menggunakan `GAS_PRIMARY_URL`.
 6. Klik **Start building** / **Deploy site** dan tunggu ±30 detik hingga status menjadi **Published**.
 
 ---

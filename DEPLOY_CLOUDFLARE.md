@@ -22,10 +22,12 @@ Panduan lengkap untuk men-deploy aplikasi **e.Obs (HSE Observations Mobile App)*
    - **Deploy command**: `npx wrangler deploy`
    - **Static assets**: `./public`
    - **Worker entrypoint**: `src/index.js`
-4. Buka **Settings > Variables and Secrets** (atau bagian **Environment variables** saat setup), lalu tambahkan 3 variabel berikut:
+4. Buka **Settings > Variables and Secrets** (atau bagian **Environment variables** saat setup), lalu tambahkan variabel berikut:
    - `GAS_PRIMARY_URL`: URL Web App GAS utama (Read/Write dengan `LockService`).
    - `GAS_NODES`: Daftar URL Web App GAS dipisahkan koma untuk Load Balancing `GET`. Jika baru punya 1 akun GAS, isi sama dengan `GAS_PRIMARY_URL`.
-   - `GROQ_API_KEY`: API key Groq Anda untuk fitur **AI HSE Assist**.
+   - `GROQ_API_KEY`: API key Groq Anda untuk fitur **AI HSE Assist** *(disarankan bertipe **Secret**)*.
+   - `TRACKER_GAS_URL` *(opsional)*: URL Web App GAS khusus untuk dashboard **Tracker** (`/api/tracker`). Jika kosong, otomatis menggunakan `GAS_PRIMARY_URL`.
+   *(Catatan: [`wrangler.jsonc`](./wrangler.jsonc) sudah menyertakan `"keep_vars": true` agar variabel/secret di Dashboard tidak terhapus saat `git push`.)*
 5. Klik **Deploy** (atau **Retry build** jika Worker sudah dibuat sebelumnya). Build akan selesai dalam ±30 detik dan aplikasi langsung aktif!
 
 ---

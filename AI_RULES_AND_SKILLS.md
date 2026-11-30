@@ -6,9 +6,10 @@ Dokumen ini adalah **pedoman wajib bagi AI Assistant** saat membaca, memodifikas
 
 ## 1. Aturan Keras (Hard Rules)
 
-1. **Jangan pernah menaruh secret/URL backend di `index.html`**:
-   - Dilarang menaruh URL `https://script.google.com/macros/s/.../exec` atau `GROQ_API_KEY` di client-side (`index.html`, `sw.js`).
-   - Semua panggilan API client wajib melalui `SCRIPT_URL = '/api/gateway'`.
+1. **Jangan pernah menaruh secret/URL backend di `public/index.html` maupun `public/tracker.html`**:
+   - Dilarang menaruh URL `https://script.google.com/macros/s/.../exec` atau `GROQ_API_KEY` di client-side (`public/index.html`, `public/tracker.html`, `public/sw.js`).
+   - Semua panggilan API observasi wajib melalui `SCRIPT_URL = '/api/gateway'`, dan dashboard Tracker wajib melalui `/api/tracker`.
+   - `public/tracker.html` dimuat secara *lazy* di `#trackerView` dan hanya di-preload di latar belakang (`scheduleTrackerBackgroundPreload`) setelah `index.html` selesai dimuat agar tidak memperlambat startup utama.
 2. **Jangan merusak mekanisme Caching, Offline Outbox & Optimistic UI**:
    - Semua operasi tulis di `code.js` (`doPost`) **wajib** memanggil `invalidateFeedCache()` setelah `SpreadsheetApp.flush()` jika `res.status === 'Success'`.
    - `CacheService.getScriptCache()` memiliki batas **100 KB per key**; selalu pertahankan mekanisme chunking (`FEED_CACHE_CHUNK_SIZE = 90000`) dan `SETTINGS_CACHE` (600 detik).
@@ -78,6 +79,10 @@ Dokumen ini adalah **pedoman wajib bagi AI Assistant** saat membaca, memodifikas
 ### E. `POST /api/gateway` (Transaksi GAS)
 - `action`: `'login'`, `'newReport'`, `'editReport'`, `'updateReport'`, `'deleteReport'`, `'sendReminder'`.
 - Seluruhnya diteruskan ke `GAS_PRIMARY_URL` dan dilindungi `LockService`.
+
+### F. `GET /api/tracker` (Live Analytics Tracker)
+- Diteruskan oleh `src/index.js` (Cloudflare) dan `netlify/functions/gateway.js` (Netlify) ke `TRACKER_GAS_URL` (otomatis fallback ke `GAS_PRIMARY_URL` jika `TRACKER_GAS_URL` kosong).
+- Digunakan oleh `public/tracker.html` (`?action=list`) dan background preloader (`scheduleTrackerBackgroundPreload()`).
 
 ---
 
