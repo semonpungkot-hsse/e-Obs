@@ -16,7 +16,16 @@ function getReadSpreadsheetId() {
   return READ_REPLICA_SPREADSHEET_ID || SPREADSHEET_ID;
 }
 
+function getEffectiveFeedCacheTtl() {
+  return READ_REPLICA_SPREADSHEET_ID ? 30 : FEED_CACHE_TTL_SEC;
+}
+
 function getFeedVersionInfo() {
+  if (READ_REPLICA_SPREADSHEET_ID) {
+    // Pada node Read-Replica, etag berotasi tiap 30 detik agar perubahan IMPORTRANGE cepat tersinkron
+    const bucket = Math.floor(Date.now() / 30000);
+    return { etag: 'rep_' + bucket, lastUpdated: bucket * 30000 };
+  }
   const props = PropertiesService.getScriptProperties();
   let etag = props.getProperty('FEED_VERSION');
   let lastUpdated = Number(props.getProperty('FEED_LAST_UPDATED') || '0');
@@ -701,7 +710,7 @@ function loadAllFeedRowsCached(forceRefresh) {
       toStore['FEED_CHUNK_' + i] = serialized.slice(i * FEED_CACHE_CHUNK_SIZE, (i + 1) * FEED_CACHE_CHUNK_SIZE);
     }
     toStore['FEED_CACHE_META'] = JSON.stringify({ etag: versionInfo.etag, count: totalChunks });
-    cache.putAll(toStore, FEED_CACHE_TTL_SEC);
+    cache.putAll(toStore, getEffectiveFeedCacheTtl());
   } catch (writeCacheErr) {
     console.warn("Cache write skipped:", writeCacheErr);
   }
@@ -1026,4 +1035,31 @@ function setupDatabaseStructure() {
 
   SpreadsheetApp.flush();
   Logger.log("Database structure verified! Tabs ready: user, Master_Settings, Data_Observations.");
+}
+
+/**
+ * Jalankan fungsi ini SEKALI di GAS Editor pada Spreadsheet Read-Replica
+ * setelah mengisi READ_REPLICA_SPREADSHEET_ID untuk membuat rumus IMPORTRANGE otomatis.
+ */
+function setupReadReplicaSheet() {
+  if (!READ_REPLICA_SPREADSHEET_ID) {
+    throw new Error("Isi READ_REPLICA_SPREADSHEET_ID terlebih dahulu sebelum menjalankan setupReadReplicaSheet().");
+  }
+  const repSs = SpreadsheetApp.openById(READ_REPLICA_SPREADSHEET_ID);
+  const masterUrl = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/edit`;
+
+  const tabs = [
+    { name: 'Data_Observations', range: 'Data_Observations!A:R' },
+    { name: 'Master_Settings', range: 'Master_Settings!A:E' }
+  ];
+
+  tabs.forEach(t => {
+    let sh = repSs.getSheetByName(t.name);
+    if (!sh) sh = repSs.insertSheet(t.name);
+    sh.clearContents();
+    sh.getRange('A1').setFormula(`=IMPORTRANGE("${masterUrl}", "${t.range}")`);
+  });
+
+  SpreadsheetApp.flush();
+  Logger.log("Read-Replica IMPORTRANGE siap! Buka Spreadsheet Replica lalu klik 'Allow access' pada sel A1 di tiap tab.");
 }
