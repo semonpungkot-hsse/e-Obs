@@ -479,6 +479,23 @@
         .motto-transition { transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
         .motto-exit { opacity: 0; transform: translateY(-6px); }
         .motto-enter { opacity: 1; transform: translateY(0); }
+
+        /* Login Dynamic Verification Loader (GPU 60fps) */
+        @keyframes loginOrbit {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        @keyframes loginOrbitRev {
+            0% { transform: rotate(360deg); }
+            100% { transform: rotate(0deg); }
+        }
+        @keyframes loginShimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(220%); }
+        }
+        .login-ring-outer { animation: loginOrbit 1.15s linear infinite; }
+        .login-ring-inner { animation: loginOrbitRev 1.6s linear infinite; }
+        .login-shimmer-bar { animation: loginShimmer 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
     </style>
 </head>
 
@@ -624,11 +641,27 @@
             </div>
 
             <button type="button" onclick="performLogin()" id="loginBtn"
-                class="mt-5 w-full max-w-sm min-h-[56px] bg-emerald-600 text-white font-bold rounded-xl active:scale-95 transition-transform flex justify-center items-center gap-2 shadow-[0_8px_20px_rgba(5,150,105,0.25)] disabled:bg-slate-400 disabled:shadow-none disabled:active:scale-100 disabled:cursor-not-allowed">
+                class="mt-5 w-full max-w-sm min-h-[56px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl active:scale-95 transition-all flex justify-center items-center gap-2 shadow-[0_8px_20px_rgba(5,150,105,0.25)] disabled:bg-slate-400 disabled:shadow-none disabled:active:scale-100 disabled:cursor-not-allowed cursor-pointer">
+                <i class="fa-solid fa-shield-halved text-sm opacity-90"></i>
                 <span>Secure Access</span>
             </button>
-            <div id="loginLoader" class="hidden mt-6">
-                <div class="spinner border-t-emerald-600 scale-125"></div>
+            <div id="loginLoader" class="hidden mt-5 w-full max-w-sm">
+                <div class="bg-white/90 backdrop-blur-md border border-emerald-200/80 rounded-2xl px-4 py-3.5 shadow-sm flex items-center gap-3.5">
+                    <div class="relative w-10 h-10 shrink-0 flex items-center justify-center">
+                        <div class="login-ring-outer absolute inset-0 rounded-full border-2 border-emerald-100 border-t-emerald-600 border-r-emerald-400"></div>
+                        <div class="login-ring-inner absolute inset-1.5 rounded-full border-2 border-transparent border-b-teal-500"></div>
+                        <i class="fa-solid fa-shield-halved text-emerald-600 text-xs"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <span id="loginLoaderText" class="text-xs font-bold text-slate-800 truncate">Verifying Access...</span>
+                            <span class="font-mono-tech text-[10px] font-semibold text-emerald-600 uppercase">TLS</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-emerald-100/80 rounded-full overflow-hidden">
+                            <div class="login-shimmer-bar w-1/2 h-full rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-600"></div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <div class="absolute bottom-8 w-full text-center flex flex-col items-center justify-center opacity-70">
@@ -2287,8 +2320,15 @@
             if (!code) return showToast("Enter access code", 'error');
 
             isLoginRequestActive = true;
+            hapticTap(12);
             document.getElementById('loginBtn').classList.add('hidden');
             document.getElementById('loginLoader').classList.remove('hidden');
+            const loaderTxt = document.getElementById('loginLoaderText');
+            if (loaderTxt) {
+                loaderTxt.textContent = 'Verifying Access...';
+                setTimeout(() => { if (isLoginRequestActive && loaderTxt) loaderTxt.textContent = 'Securing Session...'; }, 700);
+                setTimeout(() => { if (isLoginRequestActive && loaderTxt) loaderTxt.textContent = 'Loading Workspace...'; }, 1500);
+            }
 
             const deviceId = getOrCreateDeviceFingerprint();
 
