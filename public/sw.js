@@ -1,9 +1,10 @@
-const APP_SHELL_CACHE = 'eobs-app-shell-v2';
-const RUNTIME_ASSET_CACHE = 'eobs-runtime-assets-v2';
+const APP_SHELL_CACHE = 'eobs-app-shell-v3';
+const RUNTIME_ASSET_CACHE = 'eobs-runtime-assets-v3';
 
 const APP_SHELL_FILES = [
     '/',
     '/index.html',
+    '/tracker.html',
     '/manifest.webmanifest',
     '/icons/icon.svg',
     '/icons/icon-192.png',

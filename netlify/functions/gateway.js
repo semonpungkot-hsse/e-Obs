@@ -172,7 +172,13 @@ exports.handler = async (event) => {
         return { statusCode: 204, headers: corsHeaders, body: '' };
     }
 
-    const { writeNode, readNodes } = getGasConfig();
+    const { writeNode: defaultWriteNode, readNodes: defaultReadNodes } = getGasConfig();
+    const isTrackerRequest = (event.queryStringParameters && event.queryStringParameters.__target === 'tracker')
+        || String(event.path || '').includes('/api/tracker');
+    const trackerUrl = (process.env.TRACKER_GAS_URL || '').trim();
+    const writeNode = (isTrackerRequest && trackerUrl) ? trackerUrl : defaultWriteNode;
+    const readNodes = (isTrackerRequest && trackerUrl) ? [trackerUrl] : defaultReadNodes;
+
     if (!writeNode && readNodes.length === 0) {
         return {
             statusCode: 500,
@@ -231,7 +237,8 @@ exports.handler = async (event) => {
 
     // 2. READ SPLIT + ROUND-ROBIN + AUTOMATIC FAILOVER + EDGE CACHING
     if (event.httpMethod === 'GET') {
-        const params = event.queryStringParameters || {};
+        const params = { ...(event.queryStringParameters || {}) };
+        delete params.__target;
         const totalNodes = readNodes.length;
         const startIndex = roundRobinCursor % totalNodes;
         roundRobinCursor = (roundRobinCursor + 1) % 1000000;

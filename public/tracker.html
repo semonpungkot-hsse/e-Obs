@@ -1,0 +1,2797 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>e.Obs | HSE Live Analytics</title>
+
+  <!-- Google Fonts: Poppins & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            poppins: ['Poppins', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #e2e8f0;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 430px;
+      height: 100dvh;
+      margin: 0 auto;
+      background-color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.2);
+    }
+
+    .app-content {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      scroll-behavior: smooth;
+    }
+
+    /* Prevent iOS Auto-Zoom */
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+
+    .filter-compact-input {
+      min-height: 44px;
+      font-size: 14px !important;
+    }
+
+    /* Quick Date Presets Horizontal Strip */
+    .quick-presets-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+    }
+    .quick-presets-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Horizontal Carousel Scrollbar (Hanya Horizontal, Tidak Mengunci Scroll Vertikal) */
+    .company-carousel,
+    .leaderboard-carousel {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y;
+      overscroll-behavior-x: contain;
+      overscroll-behavior-y: auto;
+      padding: 2px 2px 10px 2px;
+      scrollbar-width: thin;
+      scrollbar-color: #cbd5e1 transparent;
+    }
+
+    .company-carousel canvas {
+      touch-action: pan-x pan-y !important;
+    }
+
+    .company-carousel::-webkit-scrollbar,
+    .leaderboard-carousel::-webkit-scrollbar {
+      height: 5px;
+    }
+
+    .company-carousel::-webkit-scrollbar-track,
+    .leaderboard-carousel::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .company-carousel::-webkit-scrollbar-thumb,
+    .leaderboard-carousel::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1;
+      border-radius: 9999px;
+    }
+
+    .company-slide {
+      flex: 0 0 94%;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+    }
+
+    .leaderboard-slide {
+      flex: 0 0 100%;
+      width: 100%;
+      min-width: 100%;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+    }
+
+    /* Horizontal scroll untuk strip metadata di dalam baris leaderboard */
+    .meta-hscroll {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y;
+      scrollbar-width: none;
+    }
+    .meta-hscroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Drawer & Bottom-Sheet Animations */
+    @keyframes slideInRight {
+      from { transform: translateX(100%); }
+      to { transform: translateX(0); }
+    }
+    @keyframes slideOutRight {
+      from { transform: translateX(0); }
+      to { transform: translateX(100%); }
+    }
+    @keyframes slideInUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    @keyframes slideOutDown {
+      from { transform: translateY(0); }
+      to { transform: translateY(100%); }
+    }
+    .drawer-enter {
+      animation: slideInRight 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .drawer-exit {
+      animation: slideOutRight 0.2s ease-in forwards;
+    }
+    .sheet-enter {
+      animation: slideInUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .sheet-exit {
+      animation: slideOutDown 0.18s ease-in forwards;
+    }
+
+    /* Micro-Toast Animation */
+    @keyframes toastSpringIn {
+      0% { opacity: 0; transform: translateY(-16px) scale(0.95); }
+      70% { opacity: 1; transform: translateY(3px) scale(1.01); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-enter {
+      animation: toastSpringIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Print / PDF Styles */
+    .print-only {
+      display: none;
+    }
+
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 12mm;
+      }
+      body {
+        background: #ffffff !important;
+      }
+      .app-container {
+        max-width: 100% !important;
+        height: auto !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+      }
+      .app-content {
+        overflow: visible !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .kpi-grid-print {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      }
+      .company-carousel,
+      .leaderboard-carousel {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        overflow: visible !important;
+        gap: 12px !important;
+      }
+      .company-slide,
+      .leaderboard-slide {
+        flex: none !important;
+        width: 100% !important;
+        break-inside: avoid;
+      }
+      .print-card-avoid {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed top-3 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-[395px] flex flex-col gap-2 pointer-events-none no-print"></div>
+
+    <!-- Sticky Header -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-4 py-3 no-print">
+      <div class="flex items-center justify-between gap-2">
+        <!-- Brand Logo & Title -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center p-1.5 shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 460" fill="none" class="w-full h-full">
+              <g fill="#059669">
+                <path d="M 35 190 C 35 125 65 75 112 52 L 101 190 Z" />
+                <path d="M 119 190 L 136 32 Q 138 20 150 20 L 250 20 Q 262 20 264 32 L 281 190 Z" />
+                <path d="M 365 190 C 365 125 335 75 288 52 L 299 190 Z" />
+                <rect x="18" y="202" width="364" height="32" rx="16" />
+              </g>
+              <path fill="#262626" d="M 24 260 L 116 260 A 84 84 0 0 0 284 260 L 376 260 L 372 296 L 335 304 A 142 142 0 0 1 322 336 L 348 364 L 318 398 L 285 380 A 142 142 0 0 1 248 396 L 234 432 L 166 432 L 152 396 A 142 142 0 0 1 115 380 L 82 398 L 52 364 L 78 336 A 142 142 0 0 1 65 304 L 28 296 Z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 class="font-poppins font-bold text-[16px] text-slate-900 leading-tight tracking-tight">e.Obs</h1>
+              <span id="liveStatusPill" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[9px] font-bold text-emerald-700 uppercase">
+                <span id="liveDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span id="livePillText">Live</span>
+              </span>
+            </div>
+            <p class="text-[11px] font-medium text-emerald-600 truncate">HSE Live Analytics</p>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div id="bgSyncIndicator" class="hidden items-center gap-1 px-2 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-700 text-[10px] font-semibold animate-pulse">
+            <i data-lucide="refresh-cw" class="w-3 h-3 animate-spin"></i>
+            <span>Sync</span>
+          </div>
+
+          <button type="button" onclick="manualRefresh()" title="Refresh Data" class="w-9 h-9 rounded-full bg-slate-50 border border-slate-200 text-slate-600 hover:bg-slate-100 active:scale-95 flex items-center justify-center transition">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+
+          <button type="button" onclick="openFilterDrawer()" title="Filter Dashboard" class="relative w-9 h-9 rounded-full bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 flex items-center justify-center shadow-xs transition">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+            <span id="activeFilterCountBadge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center border-2 border-white">0</span>
+          </button>
+
+          <button type="button" onclick="exportDashboardPDF()" title="Cetak PDF" class="w-9 h-9 rounded-full bg-slate-900 text-white hover:bg-slate-800 active:scale-95 flex items-center justify-center shadow-xs transition">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sub-bar Sync Info -->
+      <div class="mt-2 flex items-center justify-between text-[10px] text-slate-400">
+        <span id="lastSyncText">Menghubungkan ke server...</span>
+        <span id="filteredSummaryText" class="font-mono font-semibold text-slate-600">0 data</span>
+      </div>
+    </header>
+
+    <!-- Print-Only Header -->
+    <div class="print-only pb-4 mb-4 border-b-2 border-emerald-600">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 460" fill="none" class="w-full h-full">
+              <g fill="#059669">
+                <path d="M 35 190 C 35 125 65 75 112 52 L 101 190 Z" />
+                <path d="M 119 190 L 136 32 Q 138 20 150 20 L 250 20 Q 262 20 264 32 L 281 190 Z" />
+                <path d="M 365 190 C 365 125 335 75 288 52 L 299 190 Z" />
+                <rect x="18" y="202" width="364" height="32" rx="16" />
+              </g>
+              <path fill="#262626" d="M 24 260 L 116 260 A 84 84 0 0 0 284 260 L 376 260 L 372 296 L 335 304 A 142 142 0 0 1 322 336 L 348 364 L 318 398 L 285 380 A 142 142 0 0 1 248 396 L 234 432 L 166 432 L 152 396 A 142 142 0 0 1 115 380 L 82 398 L 52 364 L 78 336 A 142 142 0 0 1 65 304 L 28 296 Z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="font-poppins font-bold text-xl text-slate-900">e.Obs — Laporan HSE Live Analytics</h1>
+            <p class="text-xs text-slate-500">Ringkasan Performa Keselamatan, Observasi & Leaderboard</p>
+          </div>
+        </div>
+        <div class="text-right">
+          <p class="text-xs font-semibold text-slate-700" id="printTimestamp">Dicetak: -</p>
+          <p class="text-[11px] text-emerald-700 font-medium" id="printFilterNote">Filter: Semua Data</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Scrollable Dashboard Content -->
+    <main class="app-content px-4 py-3.5 space-y-3.5">
+      <!-- Quick Date Presets (#3: Navigasi Cepat 1 Ketukan) -->
+      <section class="quick-presets-strip no-print" aria-label="Filter Periode Cepat">
+        <button id="presetAll" type="button" onclick="applyDatePreset('all')" class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold transition bg-emerald-600 text-white shadow-xs active:scale-95">
+          Semua
+        </button>
+        <button id="presetToday" type="button" onclick="applyDatePreset('today')" class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold transition bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 active:scale-95">
+          Hari Ini
+        </button>
+        <button id="preset7d" type="button" onclick="applyDatePreset('7d')" class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold transition bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 active:scale-95">
+          7 Hari
+        </button>
+        <button id="presetMonth" type="button" onclick="applyDatePreset('month')" class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold transition bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 active:scale-95">
+          Bulan Ini
+        </button>
+      </section>
+
+      <!-- Active Filter Pills -->
+      <div id="activeFilterBar" class="hidden flex-wrap items-center gap-1.5 no-print"></div>
+
+      <!-- Initial Loading Banner -->
+      <div id="initialLoader" class="rounded-2xl bg-white border border-slate-200/90 p-6 flex flex-col items-center justify-center text-center gap-2 no-print">
+        <div class="w-8 h-8 rounded-full border-[3px] border-emerald-100 border-t-emerald-600 animate-spin"></div>
+        <p class="text-xs font-semibold text-slate-700">Memuat data live HSE...</p>
+      </div>
+
+      <!-- Error Banner -->
+      <div id="errorBanner" class="hidden rounded-2xl bg-rose-50 border border-rose-200 p-3.5 flex items-start gap-2.5 no-print">
+        <i data-lucide="wifi-off" class="w-4 h-4 text-rose-600 shrink-0 mt-0.5"></i>
+        <div class="min-w-0 flex-1">
+          <p class="text-xs font-bold text-rose-800">Koneksi Live Terganggu</p>
+          <p id="errorBannerMsg" class="text-[11px] text-rose-700 mt-0.5">Tidak dapat mengambil data terbaru.</p>
+        </div>
+        <button type="button" onclick="manualRefresh()" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-semibold">Coba Lagi</button>
+      </div>
+
+      <!-- 6 KPI Cards Grid -->
+      <section class="grid grid-cols-2 gap-2.5 kpi-grid-print">
+        <!-- KPI 1: Total Observasi -->
+        <div id="kpiTotalCard" onclick="resetAllFilters()" class="cursor-pointer rounded-2xl bg-white border border-slate-200/90 hover:border-slate-400 p-3.5 shadow-xs active:scale-[0.98] transition">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide whitespace-nowrap">Total Obs</span>
+            <span class="w-7 h-7 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+              <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div id="kpiTotal" class="font-poppins font-bold text-2xl text-slate-900">0</div>
+          <p class="text-[11px] text-slate-400 font-medium mt-0.5">Semua laporan aktif</p>
+        </div>
+
+        <!-- KPI 2: Open (Status Open = Merah) -->
+        <div id="kpiOpenCard" onclick="toggleQuickFilter('status', 'Open')" class="cursor-pointer rounded-2xl bg-white border border-rose-200/90 hover:border-rose-400 p-3.5 shadow-xs active:scale-[0.98] transition">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold text-rose-700 uppercase tracking-wide whitespace-nowrap">Open</span>
+            <span class="w-7 h-7 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+              <i data-lucide="folder-open" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div id="kpiOpen" class="font-poppins font-bold text-2xl text-rose-600">0</div>
+          <p id="kpiOpenPct" class="text-[11px] text-rose-600/80 font-medium mt-0.5">0% masih aktif</p>
+        </div>
+
+        <!-- KPI 3: Closed (Status Closed = Hijau) -->
+        <div id="kpiClosedCard" onclick="toggleQuickFilter('status', 'Closed')" class="cursor-pointer rounded-2xl bg-white border border-emerald-200/90 hover:border-emerald-400 p-3.5 shadow-xs active:scale-[0.98] transition">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold text-emerald-700 uppercase tracking-wide whitespace-nowrap">Closed</span>
+            <span class="w-7 h-7 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div id="kpiClosed" class="font-poppins font-bold text-2xl text-emerald-600">0</div>
+          <p id="kpiClosedPct" class="text-[11px] text-emerald-600/80 font-medium mt-0.5">0% close-out rate</p>
+        </div>
+
+        <!-- KPI 4: Positive Observation (Hijau) -->
+        <div id="kpiPositiveCard" onclick="toggleQuickFilter('findingType', 'Positive Observation')" class="cursor-pointer rounded-2xl bg-white border border-emerald-200/90 hover:border-emerald-400 p-3.5 shadow-xs active:scale-[0.98] transition">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold text-emerald-700 uppercase tracking-wide whitespace-nowrap">Positive</span>
+            <span class="w-7 h-7 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <i data-lucide="thumbs-up" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div id="kpiPositive" class="font-poppins font-bold text-2xl text-emerald-600">0</div>
+          <p id="kpiPositivePct" class="text-[11px] text-emerald-600/80 font-medium mt-0.5">0% dari total</p>
+        </div>
+
+        <!-- KPI 5: Major Finding (Major = Oranye) -->
+        <div id="kpiMajorCard" onclick="toggleQuickFilter('severity', 'Major')" class="cursor-pointer rounded-2xl bg-white border border-orange-200/90 hover:border-orange-400 p-3.5 shadow-xs active:scale-[0.98] transition">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold text-orange-700 uppercase tracking-wide whitespace-nowrap">Major</span>
+            <span class="w-7 h-7 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
+              <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div id="kpiMajor" class="font-poppins font-bold text-2xl text-orange-600">0</div>
+          <p id="kpiSeriousSub" class="text-[11px] text-rose-600 font-medium mt-0.5">0 Serious</p>
+        </div>
+
+        <!-- KPI 6: Overdue (Merah) -->
+        <div id="kpiOverdueCard" onclick="toggleQuickFilter('status', 'Overdue')" class="cursor-pointer rounded-2xl bg-white border border-rose-200/90 hover:border-rose-400 p-3.5 shadow-xs active:scale-[0.98] transition">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold text-rose-700 uppercase tracking-wide whitespace-nowrap">Overdue</span>
+            <span class="w-7 h-7 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+              <i data-lucide="clock-alert" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div id="kpiOverdue" class="font-poppins font-bold text-2xl text-rose-600">0</div>
+          <p class="text-[11px] text-rose-600/80 font-medium mt-0.5">Lewat tenggat</p>
+        </div>
+      </section>
+
+      <!-- Chart 1: Tren Observasi (Default: Date) -->
+      <section class="rounded-2xl bg-white border border-slate-200/90 p-4 shadow-xs print-card-avoid">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="font-poppins font-semibold text-[14px] text-slate-900">Tren Observasi</h2>
+            <p class="text-[11px] text-slate-400">Unsafe (Condition + Action) vs Positive</p>
+          </div>
+          <div class="inline-flex rounded-xl bg-slate-100 p-0.5 no-print">
+            <button id="btnTrendDate" type="button" onclick="setTrendMode('date')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition bg-white text-emerald-700 shadow-xs">Date</button>
+            <button id="btnTrendWeek" type="button" onclick="setTrendMode('week')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition text-slate-500">Week</button>
+          </div>
+        </div>
+        <div class="relative h-48 w-full">
+          <canvas id="trendChartCanvas"></canvas>
+        </div>
+      </section>
+
+      <!-- Section 5: HSE Leaderboard (Top 10 Observer & Top 10 Resolver - Horizontal Scroll) -->
+      <section class="rounded-2xl bg-white border border-slate-200/90 p-3.5 shadow-xs">
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <i data-lucide="trophy" class="w-4 h-4 text-amber-500 shrink-0"></i>
+            <h2 class="font-poppins font-semibold text-[14px] text-slate-900 truncate">HSE Leaderboard</h2>
+          </div>
+          <div class="inline-flex rounded-xl bg-slate-100 p-0.5 shrink-0 no-print">
+            <button id="btnGroupContractor" type="button" onclick="setGroupMode('contractor')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition bg-white text-emerald-700 shadow-xs whitespace-nowrap">Kontraktor</button>
+            <button id="btnGroupLocation" type="button" onclick="setGroupMode('location')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition text-slate-500 whitespace-nowrap">Lokasi</button>
+          </div>
+        </div>
+
+        <!-- Mini Search + Carousel Counter & Prev/Next (#3) -->
+        <div class="flex items-center gap-2 mb-3 no-print">
+          <div class="relative flex-1 min-w-0">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="companySearchInput" type="text" oninput="handleCompanySearch(this.value)" placeholder="Cari kontraktor..." class="w-full h-9 pl-8 pr-7 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:bg-white transition" style="font-size: 13px !important;" />
+            <button id="companySearchClear" type="button" onclick="clearCompanySearch()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[11px] font-bold">×</button>
+          </div>
+
+          <div class="inline-flex items-center gap-1 shrink-0 bg-slate-100 rounded-xl p-1">
+            <button id="btnSlidePrev" type="button" onclick="stepCompanyCarousel(-1)" aria-label="Sebelumnya" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 active:scale-95 flex items-center justify-center transition disabled:opacity-40">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <span id="companySlideIndicator" class="px-1.5 font-mono text-[11px] font-bold text-slate-700 min-w-[44px] text-center">0 / 0</span>
+            <button id="btnSlideNext" type="button" onclick="stepCompanyCarousel(1)" aria-label="Berikutnya" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 active:scale-95 flex items-center justify-center transition disabled:opacity-40">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="companyCardsContainer" class="company-carousel">
+          <!-- Diisi dinamis: 1 kartu = 1 perusahaan dengan 2 grafik batang (Lazy-Render) -->
+        </div>
+      </section>
+
+      <!-- Chart 3: Komposisi Observasi (Doughnut: Tipe | Status | Severity) -->
+      <section class="rounded-2xl bg-white border border-slate-200/90 p-4 shadow-xs print-card-avoid">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="font-poppins font-semibold text-[14px] text-slate-900">Komposisi Observasi</h2>
+            <p class="text-[11px] text-slate-400">Ketuk segmen atau legend untuk filter</p>
+          </div>
+          <div class="inline-flex rounded-xl bg-slate-100 p-0.5 shrink-0 no-print">
+            <button id="btnDonutFinding" type="button" onclick="setDonutMode('finding')" class="px-2 py-1 rounded-lg text-[11px] font-semibold transition bg-white text-emerald-700 shadow-xs">Tipe</button>
+            <button id="btnDonutStatus" type="button" onclick="setDonutMode('status')" class="px-2 py-1 rounded-lg text-[11px] font-semibold transition text-slate-500">Status</button>
+            <button id="btnDonutSeverity" type="button" onclick="setDonutMode('severity')" class="px-2 py-1 rounded-lg text-[11px] font-semibold transition text-slate-500">Severity</button>
+          </div>
+        </div>
+        <div class="relative h-48 w-full flex items-center justify-center">
+          <canvas id="donutChartCanvas"></canvas>
+        </div>
+        <!-- Legend HTML Lengkap & Adaptif Mobile -->
+        <div id="donutLegendContainer" class="mt-3 grid grid-cols-2 gap-1.5"></div>
+      </section>
+
+      <!-- Chart 4: Top Kategori Bahaya -->
+      <section class="rounded-2xl bg-white border border-slate-200/90 p-4 shadow-xs print-card-avoid">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="font-poppins font-semibold text-[14px] text-slate-900">Top Kategori Bahaya</h2>
+            <p class="text-[11px] text-slate-400">Ketuk batang untuk filter hazard</p>
+          </div>
+          <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold">Type of Hazard</span>
+        </div>
+        <div class="relative h-56 w-full">
+          <canvas id="hazardChartCanvas"></canvas>
+        </div>
+      </section>
+
+      <!-- Section 5: HSSE Leaderboard (Top 10 Observer & Top 10 Resolver - Horizontal Scroll) -->
+      <section class="rounded-2xl bg-white border border-slate-200/90 p-3.5 shadow-xs">
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <i data-lucide="trophy" class="w-4 h-4 text-amber-500 shrink-0"></i>
+            <h2 class="font-poppins font-semibold text-[14px] text-slate-900 truncate">HSSE Leaderboard</h2>
+          </div>
+          <div class="inline-flex rounded-xl bg-slate-100 p-0.5 shrink-0 no-print">
+            <button id="btnLbObserver" type="button" onclick="scrollToLeaderboard(0)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition bg-white text-emerald-700 shadow-xs whitespace-nowrap">Observer</button>
+            <button id="btnLbResolver" type="button" onclick="scrollToLeaderboard(1)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition text-slate-500 whitespace-nowrap">Resolver</button>
+          </div>
+        </div>
+
+        <div id="leaderboardCarousel" class="leaderboard-carousel">
+          <!-- Diisi dinamis: Slide 1 = Top 10 Observer (Reported_By), Slide 2 = Top 10 Resolver (Assigned_To) -->
+        </div>
+      </section>
+
+      <!-- Footer -->
+      <footer class="pt-1 pb-6 text-center text-[10px] text-slate-400">
+        e.Obs • HSE Live Analytics Dashboard
+      </footer>
+    </main>
+
+    <!-- Right-Sidebar Advanced Filter Drawer (Mobile Thumb-Friendly) -->
+    <div id="advancedFilterModal" class="hidden fixed inset-0 z-40 bg-slate-900/45 backdrop-blur-[2px] flex justify-end no-print" onclick="if(event.target === this) closeFilterDrawer()">
+      <div id="filterDrawerPanel" class="w-[88%] max-w-[360px] h-full bg-white rounded-l-[28px] shadow-2xl flex flex-col overflow-hidden">
+        <!-- Drawer Header -->
+        <div class="px-5 py-4 border-b border-slate-200/90 flex items-center justify-between shrink-0">
+          <div>
+            <h3 class="font-poppins font-bold text-[15px] text-slate-900">Filter Dashboard</h3>
+            <p class="text-[11px] text-slate-400">Mudah dinavigasi satu tangan</p>
+          </div>
+          <button type="button" onclick="closeFilterDrawer()" class="w-9 h-9 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 active:scale-95 flex items-center justify-center transition">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Drawer Body -->
+        <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+          <!-- Rentang Tanggal -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1.5">Dari Tanggal</label>
+              <input id="fltDateFrom" type="date" class="filter-compact-input w-full px-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1.5">Sampai Tanggal</label>
+              <input id="fltDateTo" type="date" class="filter-compact-input w-full px-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- Mobile-Adaptive Picker Triggers (Tidak Terpotong ke Samping) -->
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1.5">Kontraktor</label>
+            <button type="button" onclick="openMobilePicker('contractor')" class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 active:scale-[0.99] flex items-center justify-between gap-2 text-left transition">
+              <span id="pickerLabel_contractor" class="text-[13px] font-medium text-slate-500 leading-snug line-clamp-2 flex-1 min-w-0">Semua Kontraktor</span>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 shrink-0"></i>
+            </button>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1.5">Lokasi</label>
+            <button type="button" onclick="openMobilePicker('location')" class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 active:scale-[0.99] flex items-center justify-between gap-2 text-left transition">
+              <span id="pickerLabel_location" class="text-[13px] font-medium text-slate-500 leading-snug line-clamp-2 flex-1 min-w-0">Semua Lokasi</span>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 shrink-0"></i>
+            </button>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1.5">Observer (Reported By)</label>
+            <button type="button" onclick="openMobilePicker('reportedBy')" class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 active:scale-[0.99] flex items-center justify-between gap-2 text-left transition">
+              <div id="pickerLabel_reportedBy" class="flex-1 min-w-0 text-[13px] font-medium text-slate-500 leading-snug">Semua Observer</div>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 shrink-0"></i>
+            </button>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1.5">Resolver (Assigned To)</label>
+            <button type="button" onclick="openMobilePicker('assignedTo')" class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 active:scale-[0.99] flex items-center justify-between gap-2 text-left transition">
+              <div id="pickerLabel_assignedTo" class="flex-1 min-w-0 text-[13px] font-medium text-slate-500 leading-snug">Semua Resolver</div>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 shrink-0"></i>
+            </button>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1.5">Kategori Bahaya</label>
+            <button type="button" onclick="openMobilePicker('hazard')" class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 active:scale-[0.99] flex items-center justify-between gap-2 text-left transition">
+              <span id="pickerLabel_hazard" class="text-[13px] font-medium text-slate-500 leading-snug line-clamp-2 flex-1 min-w-0">Semua Bahaya</span>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 shrink-0"></i>
+            </button>
+          </div>
+
+          <!-- Touch Chips: Tipe Temuan -->
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1.5">Tipe Temuan</label>
+            <div id="chipGroup_findingType" class="grid grid-cols-2 gap-2"></div>
+          </div>
+
+          <!-- Touch Chips: Severity -->
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1.5">Severity</label>
+            <div id="chipGroup_severity" class="grid grid-cols-2 gap-2"></div>
+          </div>
+
+          <!-- Touch Chips: Status -->
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1.5">Status</label>
+            <div id="chipGroup_status" class="grid grid-cols-2 gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Drawer Footer (Large Thumb Buttons) -->
+        <div class="px-5 py-3.5 border-t border-slate-200/90 bg-slate-50 flex items-center gap-2.5 shrink-0">
+          <button type="button" onclick="resetAllFilters(); closeFilterDrawer();" class="flex-1 min-h-[44px] rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-100 active:scale-95 transition">Reset</button>
+          <button type="button" onclick="applyDrawerFilters()" class="flex-1 min-h-[44px] rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 active:scale-95 shadow-xs transition">Terapkan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile-Adaptive Bottom-Sheet Searchable Picker (Untuk Observer, Resolver, Kontraktor, Lokasi, Bahaya) -->
+    <div id="mobilePickerModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end justify-center no-print" onclick="if(event.target === this) closeMobilePicker()">
+      <div id="mobilePickerSheet" class="w-full max-w-[430px] max-h-[82dvh] bg-white rounded-t-[28px] shadow-2xl flex flex-col overflow-hidden">
+        <!-- Drag Handle -->
+        <div class="pt-2.5 pb-1 flex justify-center shrink-0">
+          <div class="w-10 h-1.5 rounded-full bg-slate-200"></div>
+        </div>
+
+        <!-- Sheet Header -->
+        <div class="px-4 pb-3 border-b border-slate-200/80 shrink-0">
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <h4 id="mobilePickerTitle" class="font-poppins font-bold text-[15px] text-slate-900">Pilih Opsi</h4>
+            <button type="button" onclick="closeMobilePicker()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center active:scale-95">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <!-- Search Bar -->
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="mobilePickerSearch" type="text" oninput="renderMobilePickerList(this.value)" placeholder="Ketik nama atau perusahaan..." class="w-full min-h-[42px] pl-9 pr-3 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-emerald-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- Scrollable Touch List -->
+        <div id="mobilePickerList" class="flex-1 overflow-y-auto px-3 py-2.5 space-y-1.5" style="-webkit-overflow-scrolling: touch;">
+          <!-- Diisi dinamis dengan item 2-baris adaptif mobile -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================================
+    // 1. KONFIGURASI LIVE ENDPOINT, WARNA BAKU & ADAPTIVE POLLING (#1)
+    // ========================================================================
+    const SCRIPT_URL = '/api/tracker';
+    const CACHE_KEY = 'eobs_live_dashboard_cache_v6';
+    const ACTIVE_POLL_INTERVAL_MS = 15000;  // 15 detik saat aktif (#1)
+    const IDLE_TIMEOUT_MS = 180000;         // Jeda otomatis jika idle 3 menit (#1)
+
+    // Standar Warna Baku e.Obs (Single Source of Truth untuk seluruh grafik & UI)
+    const STANDARD_COLORS = {
+      finding: {
+        positive: '#10b981',        // Hijau  : Positive Observation
+        unsafeAction: '#ef4444',    // Merah  : Unsafe Action(s)
+        unsafeCondition: '#eab308', // Kuning : Unsafe Condition
+        default: '#64748b'
+      },
+      status: {
+        open: '#ef4444',            // Merah     : Open
+        closed: '#10b981',          // Hijau     : Closed
+        positive: '#64748b',        // Abu-abu   : Positive
+        inProgress: '#eab308',      // Kuning    : In Progress
+        pending: '#eab308',         // Kuning    : Pending
+        overdue: '#b91c1c',         // Merah Tua : Overdue
+        default: '#64748b'
+      },
+      severity: {
+        minor: '#eab308',           // Kuning : Minor
+        major: '#f97316',           // Oranye : Major
+        serious: '#ef4444',         // Merah  : Serious
+        positive: '#10b981',        // Hijau  : Positive
+        default: '#64748b'
+      }
+    };
+
+    function getFindingColor(findingLabel) {
+      const val = String(findingLabel || '').trim().toLowerCase();
+      if (val.includes('positive')) return STANDARD_COLORS.finding.positive;
+      if (val.includes('action') || val.includes('act')) return STANDARD_COLORS.finding.unsafeAction;
+      if (val.includes('condition')) return STANDARD_COLORS.finding.unsafeCondition;
+      return STANDARD_COLORS.finding.default;
+    }
+
+    function getStatusColor(statusLabel) {
+      const val = String(statusLabel || '').trim().toLowerCase();
+      if (val === 'open') return STANDARD_COLORS.status.open;
+      if (val === 'closed') return STANDARD_COLORS.status.closed;
+      if (val.includes('positive')) return STANDARD_COLORS.status.positive;
+      if (val === 'overdue') return STANDARD_COLORS.status.overdue;
+      if (val.includes('progress')) return STANDARD_COLORS.status.inProgress;
+      if (val === 'pending') return STANDARD_COLORS.status.pending;
+      return STANDARD_COLORS.status.default;
+    }
+
+    function getSeverityColor(severityLabel) {
+      const val = String(severityLabel || '').trim().toLowerCase();
+      if (val.includes('minor') || val.includes('low')) return STANDARD_COLORS.severity.minor;
+      if (val.includes('major') || val.includes('moderate') || val.includes('medium')) return STANDARD_COLORS.severity.major;
+      if (val.includes('serious') || val.includes('critical') || val.includes('high') || val.includes('fatal')) return STANDARD_COLORS.severity.serious;
+      if (val.includes('positive')) return STANDARD_COLORS.severity.positive;
+      return STANDARD_COLORS.severity.default;
+    }
+
+    function normalizeSeverityCategory(obs) {
+      const rawSev = String(obs.Finding_Severity || '').trim().toLowerCase();
+      const rawFind = String(obs.Type_of_Finding || '').trim().toLowerCase();
+      const rawStatus = String(obs.Status || '').trim().toLowerCase();
+
+      if (rawSev.includes('positive') || (!rawSev && (rawFind.includes('positive') || rawStatus === 'positive'))) {
+        return 'Positive';
+      }
+      if (rawSev.includes('serious') || rawSev.includes('critical') || rawSev.includes('high') || rawSev.includes('fatal')) {
+        return 'Serious';
+      }
+      if (rawSev.includes('major') || rawSev.includes('moderate') || rawSev.includes('medium')) {
+        return 'Major';
+      }
+      if (rawSev.includes('minor') || rawSev.includes('low')) {
+        return 'Minor';
+      }
+      if (rawFind.includes('positive')) {
+        return 'Positive';
+      }
+      return 'Minor';
+    }
+
+    function getReportedBy(obs) {
+      return String(obs.Reported_By || obs.ReportedBy || obs.Observer || '').trim();
+    }
+
+    function getAssignedTo(obs) {
+      return String(obs.Assigned_To || obs.AssignedTo || obs.PIC || '').trim();
+    }
+
+    function isLikelyCompanyName(str) {
+      const s = String(str || '').trim();
+      return /^(pt\.?|cv\.?|ltd\.?|llc|inc\.?|corp\.?|ud\.?|fa\.?|als\b|taiyuan|jinchuan|anugerah|argya|contractor|kontraktor)/i.test(s);
+    }
+
+    function extractPersonParts(rawText, obs, roleType) {
+      const text = String(rawText || '').trim();
+      const explicitRole = String(
+        (roleType === 'resolver'
+          ? (obs.Assigned_Jabatan || obs.Assigned_Designation || obs.PIC_Jabatan || obs.PIC_Role)
+          : (obs.Reporter_Jabatan || obs.Reporter_Designation)) ||
+        obs.Jabatan || obs.Designation || obs.Role || ''
+      ).trim();
+      const explicitCompany = String(
+        (roleType === 'resolver'
+          ? (obs.Assigned_Company || obs.PIC_Company)
+          : (obs.Reporter_Company || obs.Company)) || ''
+      ).trim();
+
+      let name = '';
+      let designation = explicitRole;
+      let company = explicitCompany;
+
+      const parenMatch = text.match(/^([^()]+?)\s*\(([^()]*)\)?\s*(?:(?:\||—|–|-)\s*(.+))?$/);
+      if (parenMatch) {
+        const beforeParen = parenMatch[1].trim();
+        const insideParen = parenMatch[2].trim();
+        const afterParen = (parenMatch[3] || '').trim();
+
+        const beforeParts = beforeParen.split(/\s*(?:\||—|–| - )\s*/).filter(Boolean);
+        name = beforeParts[0] || beforeParen;
+        if (beforeParts.length >= 2 && !designation) {
+          designation = beforeParts.slice(1).join(' - ');
+        }
+
+        if (insideParen) {
+          const insideParts = insideParen.split(/\s*(?:\||—|–| - )\s*/).filter(Boolean);
+          if (insideParts.length >= 2) {
+            if (!designation) designation = insideParts[0];
+            if (!company) company = insideParts.slice(1).join(' - ');
+          } else if (isLikelyCompanyName(insideParen)) {
+            if (!company) company = insideParen;
+          } else {
+            if (!designation) designation = insideParen;
+          }
+        }
+
+        if (afterParen) {
+          const cleanAfter = afterParen.replace(/[()]/g, '').trim();
+          if (!company) company = cleanAfter;
+          else if (!designation) designation = cleanAfter;
+        }
+      } else {
+        const cleaned = text.replace(/\s*\(\s*/g, ' - ').replace(/\)/g, '').trim();
+        const parts = cleaned.split(/\s*(?:\||—|–| - )\s*/).filter(Boolean);
+        name = parts[0] || cleaned;
+        if (parts.length >= 3) {
+          if (!designation) designation = parts[1];
+          if (!company) company = parts.slice(2).join(' - ');
+        } else if (parts.length === 2) {
+          if (isLikelyCompanyName(parts[1])) {
+            if (!company) company = parts[1];
+          } else {
+            if (!designation) designation = parts[1];
+          }
+        }
+      }
+
+      name = String(name || '').replace(/[()]/g, '').trim();
+      designation = String(designation || '').replace(/[()]/g, '').trim();
+      company = String(company || '').replace(/[()]/g, '').trim();
+
+      return { name, designation, company };
+    }
+
+    function buildPersonDirectory(data) {
+      const dir = {};
+      const register = (raw, obs, roleType) => {
+        if (!raw) return;
+        const parsed = extractPersonParts(raw, obs, roleType);
+        const key = parsed.name.toLowerCase();
+        if (!key) return;
+        if (!dir[key]) {
+          dir[key] = { name: parsed.name, designation: '', company: '' };
+        }
+        if (parsed.designation && !dir[key].designation) {
+          dir[key].designation = parsed.designation;
+        }
+        if (parsed.company && !dir[key].company) {
+          dir[key].company = parsed.company;
+        }
+      };
+
+      data.forEach(obs => {
+        register(getReportedBy(obs), obs, 'observer');
+        register(getAssignedTo(obs), obs, 'resolver');
+      });
+      return dir;
+    }
+
+    function formatPersonDisplay(rawText, obs, roleType, directory) {
+      const parsed = extractPersonParts(rawText, obs, roleType);
+      const key = parsed.name.toLowerCase();
+      const known = (directory && directory[key]) ? directory[key] : null;
+
+      const finalName = parsed.name || String(rawText || '').replace(/[()]/g, '').trim();
+      let finalDesignation = parsed.designation || (known ? known.designation : '');
+      const finalCompany = parsed.company || (known ? known.company : '') || String((obs && obs.General_Contractor) || '').trim();
+
+      if (roleType === 'resolver' && !finalDesignation) {
+        finalDesignation = 'PIC';
+      }
+
+      const primary = finalDesignation ? `${finalName} - ${finalDesignation}` : finalName;
+      return { primary, company: finalCompany };
+    }
+
+    function getNumericRating(obs) {
+      const raw = obs.Rating !== undefined ? obs.Rating : (obs.rating !== undefined ? obs.rating : obs.Stars);
+      if (raw === '' || raw === null || raw === undefined) return 0;
+      const num = parseFloat(String(raw).replace(',', '.'));
+      return isNaN(num) || num <= 0 ? 0 : num;
+    }
+
+    // State Global
+    let allObservations = [];
+    let lastDataSignature = '';
+    let isSyncing = false;
+    let pollTimer = null;
+    let lastInteractionTime = Date.now();
+    let lastSyncTimestamp = 0;
+    let isPollingPausedForIdle = false;
+
+    // Mode tampilan grafik & navigasi
+    let trendMode = 'date';        // Default: 'date'
+    let groupMode = 'contractor';  // 'contractor' | 'location'
+    let donutMode = 'finding';     // 'finding' | 'status' | 'severity'
+    let activeDatePreset = 'all';  // 'all' | 'today' | '7d' | 'month' | 'custom'
+    let companySearchQuery = '';
+    let currentCompanySlideIndex = 0;
+    let totalCompanySlides = 0;
+
+    // Lazy-Render State untuk Chart Perusahaan (#2)
+    let companyObserver = null;
+    let companySlideStats = [];
+    let renderedCompanySlides = new Set();
+
+    // Active Filters & Draft Drawer Filters
+    const activeFilters = {
+      dateFrom: '',
+      dateTo: '',
+      contractor: '',
+      location: '',
+      reportedBy: '',
+      assignedTo: '',
+      findingType: '',
+      hazard: '',
+      severity: '',
+      status: ''
+    };
+    let draftFilters = { ...activeFilters };
+
+    // Dynamic Options untuk Mobile Picker
+    const pickerOptions = {
+      contractor: [],
+      location: [],
+      reportedBy: [],
+      assignedTo: [],
+      hazard: []
+    };
+    let currentPickerKey = null;
+
+    // Chart.js Instances
+    let trendChartInstance = null;
+    let donutChartInstance = null;
+    let hazardChartInstance = null;
+    let companyChartInstances = [];
+
+    // ========================================================================
+    // 2. HELPER UTILITIES & MICRO-TOAST
+    // ========================================================================
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatLocalYMD(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function todayYMD() {
+      return formatLocalYMD(new Date());
+    }
+
+    function isRecordOverdue(obs) {
+      if (typeof obs.isOverdue === 'boolean') return obs.isOverdue;
+      const st = String(obs.Status || 'Open').trim().toLowerCase();
+      const isPos = st === 'positive' || String(obs.Type_of_Finding || '').toLowerCase().includes('positive');
+      if (st === 'closed' || isPos) return false;
+      const due = String(obs.Due_Date || '').trim().slice(0, 10);
+      if (!due) return false;
+      return due < todayYMD();
+    }
+
+    function computeDataSignature(list) {
+      if (!Array.isArray(list)) return '0';
+      return list.length + '|' + list.map(o => [
+        o.Observation_ID || '',
+        o.Date || '',
+        o.Week || '',
+        o.Location || '',
+        o.General_Contractor || '',
+        o.Type_of_Finding || '',
+        o.Type_of_Hazard || '',
+        o.Finding_Severity || '',
+        o.Status || '',
+        o.Due_Date || '',
+        getReportedBy(o),
+        getAssignedTo(o),
+        getNumericRating(o)
+      ].join('~')).join(';');
+    }
+
+    function setBgSyncing(active) {
+      const el = document.getElementById('bgSyncIndicator');
+      if (!el) return;
+      if (active) {
+        el.classList.remove('hidden');
+        el.classList.add('inline-flex');
+      } else {
+        el.classList.add('hidden');
+        el.classList.remove('inline-flex');
+      }
+    }
+
+    function updateConnectionPill(isOnline, message, isIdle = false) {
+      const pill = document.getElementById('liveStatusPill');
+      const dot = document.getElementById('liveDot');
+      const text = document.getElementById('livePillText');
+      const errBanner = document.getElementById('errorBanner');
+      const errMsg = document.getElementById('errorBannerMsg');
+
+      if (isIdle) {
+        if (pill) pill.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-[9px] font-bold text-slate-600 uppercase';
+        if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
+        if (text) text.textContent = 'Idle';
+        return;
+      }
+
+      if (isOnline) {
+        if (pill) pill.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[9px] font-bold text-emerald-700 uppercase';
+        if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse';
+        if (text) text.textContent = 'Live';
+        if (errBanner) errBanner.classList.add('hidden');
+      } else {
+        if (pill) pill.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-[9px] font-bold text-rose-700 uppercase';
+        if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
+        if (text) text.textContent = 'Offline';
+        if (errBanner) errBanner.classList.remove('hidden');
+        if (errMsg && message) errMsg.textContent = message;
+      }
+    }
+
+    function showToast(category, message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      while (container.children.length >= 2) {
+        container.removeChild(container.firstChild);
+      }
+
+      const dotColor = type === 'error'
+        ? 'bg-rose-500'
+        : type === 'warning'
+        ? 'bg-amber-400'
+        : type === 'info'
+        ? 'bg-sky-400'
+        : 'bg-emerald-400';
+
+      const toast = document.createElement('div');
+      toast.className = 'toast-enter pointer-events-auto flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-slate-900/95 backdrop-blur-md text-white shadow-xl border border-slate-700/60';
+      toast.innerHTML = `
+        <div class="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center p-1 shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 460" fill="none" class="w-full h-full">
+            <g fill="#10b981">
+              <path d="M 35 190 C 35 125 65 75 112 52 L 101 190 Z" />
+              <path d="M 119 190 L 136 32 Q 138 20 150 20 L 250 20 Q 262 20 264 32 L 281 190 Z" />
+              <path d="M 365 190 C 365 125 335 75 288 52 L 299 190 Z" />
+              <rect x="18" y="202" width="364" height="32" rx="16" />
+            </g>
+            <path fill="#e2e8f0" d="M 24 260 L 116 260 A 84 84 0 0 0 284 260 L 376 260 L 372 296 L 335 304 A 142 142 0 0 1 322 336 L 348 364 L 318 398 L 285 380 A 142 142 0 0 1 248 396 L 234 432 L 166 432 L 152 396 A 142 142 0 0 1 115 380 L 82 398 L 52 364 L 78 336 A 142 142 0 0 1 65 304 L 28 296 Z" />
+          </svg>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full ${dotColor}"></span>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-300">${escapeHtml(category)}</span>
+          </div>
+          <p class="text-xs font-medium text-white truncate">${escapeHtml(message)}</p>
+        </div>
+      `;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-8px)';
+        toast.style.transition = 'all 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 3000);
+    }
+
+    // ========================================================================
+    // 3. LIVE SYNC ENGINE + ADAPTIVE POLLING (#1)
+    // ========================================================================
+    function loadFromCache() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          allObservations = parsed;
+          lastDataSignature = computeDataSignature(parsed);
+          document.getElementById('initialLoader').classList.add('hidden');
+          populateFilterOptions(allObservations);
+          renderDashboard();
+          return true;
+        }
+      } catch (e) {
+        // Ignore corrupt cache
+      }
+      return false;
+    }
+
+    function saveToCache(list) {
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify(list));
+      } catch (e) {
+        // Ignore storage quota error
+      }
+    }
+
+    async function syncFromServer(isManual = false) {
+      if (isSyncing) return;
+      isSyncing = true;
+      setBgSyncing(true);
+
+      try {
+        const nocacheParam = isManual ? '&nocache=1' : '';
+        const url = `${SCRIPT_URL}?action=list${nocacheParam}&_t=${Date.now()}`;
+        const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const json = await res.json();
+        if (!json || json.ok === false) {
+          throw new Error((json && json.error) || 'Respons server tidak valid');
+        }
+
+        const freshData = Array.isArray(json.data) ? json.data : [];
+        const newSig = computeDataSignature(freshData);
+        lastSyncTimestamp = Date.now();
+        isPollingPausedForIdle = false;
+
+        document.getElementById('initialLoader').classList.add('hidden');
+        updateConnectionPill(true);
+
+        const nowLabel = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        document.getElementById('lastSyncText').textContent = `Sinkron live: ${nowLabel}`;
+
+        if (newSig !== lastDataSignature || isManual) {
+          const hadDataBefore = lastDataSignature !== '';
+          allObservations = freshData;
+          lastDataSignature = newSig;
+          saveToCache(freshData);
+          populateFilterOptions(allObservations);
+          renderDashboard();
+
+          if (isManual) {
+            showToast('Live Sync', `${freshData.length} observasi diperbarui.`, 'success');
+          } else if (hadDataBefore) {
+            showToast('Update Live', 'Perubahan data dari spreadsheet diterapkan.', 'info');
+          }
+        }
+      } catch (err) {
+        document.getElementById('initialLoader').classList.add('hidden');
+        updateConnectionPill(false, err.message || 'Gagal memuat data.');
+        if (isManual) {
+          showToast('Koneksi Gagal', err.message || 'Periksa jaringan Anda.', 'error');
+        }
+      } finally {
+        isSyncing = false;
+        setBgSyncing(false);
+      }
+    }
+
+    function manualRefresh() {
+      lastInteractionTime = Date.now();
+      isPollingPausedForIdle = false;
+      syncFromServer(true);
+    }
+
+    function registerUserActivity() {
+      const wasIdle = isPollingPausedForIdle;
+      lastInteractionTime = Date.now();
+      if (wasIdle) {
+        isPollingPausedForIdle = false;
+        updateConnectionPill(true);
+        if (!document.hidden && !isSyncing && (Date.now() - lastSyncTimestamp > ACTIVE_POLL_INTERVAL_MS)) {
+          syncFromServer(false);
+        }
+      }
+    }
+
+    function startAdaptivePolling() {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(() => {
+        if (document.hidden || isSyncing) return;
+
+        const idleDuration = Date.now() - lastInteractionTime;
+        if (idleDuration >= IDLE_TIMEOUT_MS) {
+          if (!isPollingPausedForIdle) {
+            isPollingPausedForIdle = true;
+            updateConnectionPill(true, '', true);
+            document.getElementById('lastSyncText').textContent = 'Mode hemat daya • Sentuh layar untuk lanjut';
+          }
+          return;
+        }
+
+        syncFromServer(false);
+      }, ACTIVE_POLL_INTERVAL_MS);
+    }
+
+    // ========================================================================
+    // 4. QUICK DATE PRESETS (#3) & MOBILE-ADAPTIVE FILTERING
+    // ========================================================================
+    function applyDatePreset(preset) {
+      activeDatePreset = preset;
+      const now = new Date();
+      const todayStr = formatLocalYMD(now);
+
+      if (preset === 'all') {
+        activeFilters.dateFrom = '';
+        activeFilters.dateTo = '';
+      } else if (preset === 'today') {
+        activeFilters.dateFrom = todayStr;
+        activeFilters.dateTo = todayStr;
+      } else if (preset === '7d') {
+        const past = new Date(now);
+        past.setDate(past.getDate() - 6);
+        activeFilters.dateFrom = formatLocalYMD(past);
+        activeFilters.dateTo = todayStr;
+      } else if (preset === 'month') {
+        const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+        activeFilters.dateFrom = formatLocalYMD(firstDay);
+        activeFilters.dateTo = todayStr;
+      }
+
+      updateDatePresetUI();
+      renderDashboard();
+    }
+
+    function updateDatePresetUI() {
+      const map = {
+        all: 'presetAll',
+        today: 'presetToday',
+        '7d': 'preset7d',
+        month: 'presetMonth'
+      };
+      Object.entries(map).forEach(([key, id]) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        if (activeDatePreset === key) {
+          btn.className = 'shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold transition bg-emerald-600 text-white shadow-xs active:scale-95';
+        } else {
+          btn.className = 'shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold transition bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 active:scale-95';
+        }
+      });
+    }
+
+    function populateFilterOptions(list) {
+      const personDir = buildPersonDirectory(list);
+
+      const buildSimpleOptions = (values) => {
+        const countMap = {};
+        values.filter(Boolean).forEach(v => { countMap[v] = (countMap[v] || 0) + 1; });
+        return Object.entries(countMap)
+          .sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0]))
+          .map(([value, count]) => ({ value, primary: value, secondary: '', count }));
+      };
+
+      const buildPersonOptions = (roleType) => {
+        const map = {};
+        list.forEach(obs => {
+          const raw = roleType === 'observer' ? getReportedBy(obs) : getAssignedTo(obs);
+          if (!raw) return;
+          if (!map[raw]) {
+            const disp = formatPersonDisplay(raw, obs, roleType, personDir);
+            map[raw] = { value: raw, primary: disp.primary, secondary: disp.company, count: 0 };
+          } else if (!map[raw].secondary) {
+            const disp = formatPersonDisplay(raw, obs, roleType, personDir);
+            if (disp.company) map[raw].secondary = disp.company;
+          }
+          map[raw].count++;
+        });
+        return Object.values(map).sort((a, b) => (b.count - a.count) || a.primary.localeCompare(b.primary));
+      };
+
+      pickerOptions.contractor = buildSimpleOptions(list.map(o => String(o.General_Contractor || '').trim()));
+      pickerOptions.location = buildSimpleOptions(list.map(o => String(o.Location || '').trim()));
+      pickerOptions.reportedBy = buildPersonOptions('observer');
+      pickerOptions.assignedTo = buildPersonOptions('resolver');
+      pickerOptions.hazard = buildSimpleOptions(list.map(o => String(o.Type_of_Hazard || '').trim()));
+    }
+
+    function getFilteredData() {
+      return allObservations.filter(obs => {
+        const obsDate = String(obs.Date || '').trim().slice(0, 10);
+        if (activeFilters.dateFrom && obsDate && obsDate < activeFilters.dateFrom) return false;
+        if (activeFilters.dateTo && obsDate && obsDate > activeFilters.dateTo) return false;
+
+        if (activeFilters.contractor && String(obs.General_Contractor || '').trim() !== activeFilters.contractor) return false;
+        if (activeFilters.location && String(obs.Location || '').trim() !== activeFilters.location) return false;
+        if (activeFilters.reportedBy && getReportedBy(obs) !== activeFilters.reportedBy) return false;
+        if (activeFilters.assignedTo && getAssignedTo(obs) !== activeFilters.assignedTo) return false;
+        if (activeFilters.hazard && String(obs.Type_of_Hazard || '').trim() !== activeFilters.hazard) return false;
+
+        if (activeFilters.findingType) {
+          const targetF = activeFilters.findingType.toLowerCase();
+          const curF = String(obs.Type_of_Finding || '').trim().toLowerCase();
+          if (targetF.includes('positive')) {
+            if (!curF.includes('positive')) return false;
+          } else if (targetF.includes('action') || targetF.includes('act')) {
+            if (!curF.includes('action') && !curF.includes('act')) return false;
+          } else if (targetF.includes('condition')) {
+            if (!curF.includes('condition')) return false;
+          } else if (curF !== targetF) {
+            return false;
+          }
+        }
+
+        if (activeFilters.severity) {
+          const targetSev = activeFilters.severity.toLowerCase();
+          const normSev = normalizeSeverityCategory(obs).toLowerCase();
+          if (normSev !== targetSev) return false;
+        }
+
+        if (activeFilters.status) {
+          const targetSt = activeFilters.status.toLowerCase();
+          const curSt = String(obs.Status || 'Open').trim().toLowerCase();
+          const isPos = curSt === 'positive' || String(obs.Type_of_Finding || '').toLowerCase().includes('positive');
+          if (targetSt === 'overdue') {
+            if (!isRecordOverdue(obs)) return false;
+          } else if (targetSt === 'positive') {
+            if (!isPos) return false;
+          } else if (targetSt === 'open') {
+            if (curSt === 'closed' || isPos) return false;
+          } else if (targetSt.includes('progress')) {
+            if (!curSt.includes('progress')) return false;
+          } else if (curSt !== targetSt) {
+            return false;
+          }
+        }
+
+        return true;
+      });
+    }
+
+    function toggleQuickFilter(key, value) {
+      if (activeFilters[key] === value) {
+        activeFilters[key] = '';
+      } else {
+        activeFilters[key] = value;
+      }
+      if (key === 'dateFrom' || key === 'dateTo') {
+        activeDatePreset = (!activeFilters.dateFrom && !activeFilters.dateTo) ? 'all' : 'custom';
+        updateDatePresetUI();
+      }
+      renderDashboard();
+    }
+
+    function resetAllFilters() {
+      Object.keys(activeFilters).forEach(k => { activeFilters[k] = ''; });
+      activeDatePreset = 'all';
+      updateDatePresetUI();
+      renderDashboard();
+    }
+
+    // ---- Drawer & Mobile-Adaptive Picker Controls ----
+    function openFilterDrawer() {
+      draftFilters = { ...activeFilters };
+      syncDrawerUI();
+      const modal = document.getElementById('advancedFilterModal');
+      const panel = document.getElementById('filterDrawerPanel');
+      modal.classList.remove('hidden');
+      panel.classList.remove('drawer-exit');
+      panel.classList.add('drawer-enter');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function closeFilterDrawer() {
+      const modal = document.getElementById('advancedFilterModal');
+      const panel = document.getElementById('filterDrawerPanel');
+      panel.classList.remove('drawer-enter');
+      panel.classList.add('drawer-exit');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+      }, 190);
+    }
+
+    function syncDrawerUI() {
+      document.getElementById('fltDateFrom').value = draftFilters.dateFrom || '';
+      document.getElementById('fltDateTo').value = draftFilters.dateTo || '';
+
+      const setSimpleLabel = (key, fallback) => {
+        const el = document.getElementById(`pickerLabel_${key}`);
+        if (!el) return;
+        const val = draftFilters[key];
+        if (val) {
+          el.textContent = val;
+          el.className = 'text-[13px] font-semibold text-slate-900 leading-snug line-clamp-2 flex-1 min-w-0';
+        } else {
+          el.textContent = fallback;
+          el.className = 'text-[13px] font-medium text-slate-500 leading-snug line-clamp-2 flex-1 min-w-0';
+        }
+      };
+
+      const setPersonLabel = (key, fallback) => {
+        const el = document.getElementById(`pickerLabel_${key}`);
+        if (!el) return;
+        const val = draftFilters[key];
+        if (!val) {
+          el.innerHTML = `<span class="text-[13px] font-medium text-slate-500">${fallback}</span>`;
+          return;
+        }
+        const match = (pickerOptions[key] || []).find(o => o.value === val);
+        const primary = match ? match.primary : val;
+        const secondary = match ? match.secondary : '';
+        el.innerHTML = `
+          <div class="text-[12.5px] font-semibold text-slate-900 leading-snug break-words">${escapeHtml(primary)}</div>
+          ${secondary ? `<div class="text-[10.5px] font-medium text-slate-500 leading-tight mt-0.5 break-words">${escapeHtml(secondary)}</div>` : ''}
+        `;
+      };
+
+      setSimpleLabel('contractor', 'Semua Kontraktor');
+      setSimpleLabel('location', 'Semua Lokasi');
+      setPersonLabel('reportedBy', 'Semua Observer');
+      setPersonLabel('assignedTo', 'Semua Resolver');
+      setSimpleLabel('hazard', 'Semua Bahaya');
+
+      renderDrawerChipGroup('findingType', [
+        { value: '', label: 'Semua' },
+        { value: 'Positive Observation', label: 'Positive', dot: '#10b981' },
+        { value: 'Unsafe Actions', label: 'Unsafe Act', dot: '#ef4444' },
+        { value: 'Unsafe Condition', label: 'Unsafe Cond', dot: '#eab308' }
+      ]);
+
+      renderDrawerChipGroup('severity', [
+        { value: '', label: 'Semua' },
+        { value: 'Minor', label: 'Minor', dot: '#eab308' },
+        { value: 'Major', label: 'Major', dot: '#f97316' },
+        { value: 'Serious', label: 'Serious', dot: '#ef4444' },
+        { value: 'Positive', label: 'Positive', dot: '#10b981' }
+      ]);
+
+      renderDrawerChipGroup('status', [
+        { value: '', label: 'Semua' },
+        { value: 'Open', label: 'Open', dot: '#ef4444' },
+        { value: 'In Progress', label: 'In Progress', dot: '#eab308' },
+        { value: 'Closed', label: 'Closed', dot: '#10b981' },
+        { value: 'Positive', label: 'Positive', dot: '#64748b' },
+        { value: 'Pending', label: 'Pending', dot: '#eab308' },
+        { value: 'Overdue', label: 'Overdue', dot: '#b91c1c' }
+      ]);
+    }
+
+    function renderDrawerChipGroup(key, options) {
+      const container = document.getElementById(`chipGroup_${key}`);
+      if (!container) return;
+      const currentVal = draftFilters[key] || '';
+      container.innerHTML = options.map(opt => {
+        const isActive = currentVal === opt.value;
+        return `
+          <button type="button" data-chip-key="${key}" data-chip-val="${escapeHtml(opt.value)}" onclick="selectDraftChip(this.dataset.chipKey, this.dataset.chipVal)" class="min-h-[40px] px-2.5 py-2 rounded-xl border text-[12px] font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition ${isActive ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'}">
+            ${opt.dot ? `<span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${isActive ? '#ffffff' : opt.dot}"></span>` : ''}
+            <span class="truncate">${escapeHtml(opt.label)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectDraftChip(key, value) {
+      draftFilters[key] = value;
+      syncDrawerUI();
+    }
+
+    function openMobilePicker(key) {
+      currentPickerKey = key;
+      const titles = {
+        contractor: 'Pilih Kontraktor',
+        location: 'Pilih Lokasi',
+        reportedBy: 'Pilih Observer',
+        assignedTo: 'Pilih Resolver',
+        hazard: 'Pilih Kategori Bahaya'
+      };
+      document.getElementById('mobilePickerTitle').textContent = titles[key] || 'Pilih Opsi';
+      const searchEl = document.getElementById('mobilePickerSearch');
+      searchEl.value = '';
+
+      renderMobilePickerList('');
+
+      const modal = document.getElementById('mobilePickerModal');
+      const sheet = document.getElementById('mobilePickerSheet');
+      modal.classList.remove('hidden');
+      sheet.classList.remove('sheet-exit');
+      sheet.classList.add('sheet-enter');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function closeMobilePicker() {
+      const modal = document.getElementById('mobilePickerModal');
+      const sheet = document.getElementById('mobilePickerSheet');
+      sheet.classList.remove('sheet-enter');
+      sheet.classList.add('sheet-exit');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+      }, 170);
+    }
+
+    function renderMobilePickerList(searchQuery) {
+      const listEl = document.getElementById('mobilePickerList');
+      if (!listEl || !currentPickerKey) return;
+
+      const q = String(searchQuery || '').trim().toLowerCase();
+      const allOpts = pickerOptions[currentPickerKey] || [];
+      const selectedVal = draftFilters[currentPickerKey] || '';
+
+      const allLabels = {
+        contractor: 'Semua Kontraktor',
+        location: 'Semua Lokasi',
+        reportedBy: 'Semua Observer',
+        assignedTo: 'Semua Resolver',
+        hazard: 'Semua Bahaya'
+      };
+
+      const filtered = q
+        ? allOpts.filter(o =>
+            o.primary.toLowerCase().includes(q) ||
+            (o.secondary && o.secondary.toLowerCase().includes(q)) ||
+            o.value.toLowerCase().includes(q)
+          )
+        : allOpts;
+
+      let html = '';
+      if (!q) {
+        const isAllSelected = selectedVal === '';
+        html += `
+          <button type="button" onclick="selectMobilePickerValue('')" class="w-full px-3.5 py-3 rounded-2xl border text-left flex items-center justify-between gap-2 active:scale-[0.99] transition ${isAllSelected ? 'bg-emerald-50 border-emerald-400 text-emerald-800' : 'bg-slate-50/70 border-slate-200/80 text-slate-700 hover:bg-slate-100'}">
+            <span class="text-[13px] font-semibold">${allLabels[currentPickerKey] || 'Semua'}</span>
+            ${isAllSelected ? '<span class="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[11px] font-bold shrink-0">✓</span>' : ''}
+          </button>
+        `;
+      }
+
+      if (filtered.length === 0) {
+        html += `<div class="py-8 text-center text-xs text-slate-400">Tidak ditemukan hasil untuk "${escapeHtml(searchQuery)}".</div>`;
+      } else {
+        html += filtered.map(opt => {
+          const isSel = selectedVal === opt.value;
+          return `
+            <button type="button" data-pick-val="${escapeHtml(opt.value)}" onclick="selectMobilePickerValue(this.dataset.pickVal)" class="w-full px-3.5 py-3 rounded-2xl border text-left flex items-start justify-between gap-2.5 active:scale-[0.99] transition ${isSel ? 'bg-emerald-50 border-emerald-400' : 'bg-white border-slate-200/80 hover:bg-slate-50'}">
+              <div class="flex-1 min-w-0">
+                <p class="text-[13px] font-semibold text-slate-900 leading-snug break-words">${escapeHtml(opt.primary)}</p>
+                ${opt.secondary ? `<p class="text-[11px] font-medium text-slate-500 leading-snug mt-0.5 break-words">${escapeHtml(opt.secondary)}</p>` : ''}
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0 pt-0.5">
+                <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-mono text-[10px] font-bold">${opt.count}</span>
+                ${isSel ? '<span class="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[11px] font-bold">✓</span>' : ''}
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      listEl.innerHTML = html;
+    }
+
+    function selectMobilePickerValue(val) {
+      if (!currentPickerKey) return;
+      draftFilters[currentPickerKey] = val;
+      syncDrawerUI();
+      closeMobilePicker();
+    }
+
+    function applyDrawerFilters() {
+      draftFilters.dateFrom = document.getElementById('fltDateFrom').value;
+      draftFilters.dateTo = document.getElementById('fltDateTo').value;
+
+      Object.keys(activeFilters).forEach(k => {
+        activeFilters[k] = draftFilters[k] || '';
+      });
+
+      activeDatePreset = (!activeFilters.dateFrom && !activeFilters.dateTo) ? 'all' : 'custom';
+      updateDatePresetUI();
+      closeFilterDrawer();
+      renderDashboard();
+    }
+
+    function renderActiveFilterPills() {
+      const bar = document.getElementById('activeFilterBar');
+      const badge = document.getElementById('activeFilterCountBadge');
+      const entries = Object.entries(activeFilters).filter(([, v]) => Boolean(v));
+
+      if (entries.length === 0) {
+        bar.classList.add('hidden');
+        bar.classList.remove('flex');
+        bar.innerHTML = '';
+        badge.classList.add('hidden');
+        return;
+      }
+
+      badge.textContent = entries.length;
+      badge.classList.remove('hidden');
+
+      const labelMap = {
+        dateFrom: 'Dari',
+        dateTo: 'Sampai',
+        contractor: 'Kontraktor',
+        location: 'Lokasi',
+        reportedBy: 'Observer',
+        assignedTo: 'Resolver',
+        findingType: 'Tipe',
+        hazard: 'Hazard',
+        severity: 'Severity',
+        status: 'Status'
+      };
+
+      const getPillColorClass = (key, val) => {
+        const lower = String(val || '').trim().toLowerCase();
+        if (key === 'findingType') {
+          if (lower.includes('positive')) return 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100';
+          if (lower.includes('action') || lower.includes('act')) return 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100';
+          if (lower.includes('condition')) return 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100';
+        }
+        if (key === 'status') {
+          if (lower === 'closed') return 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100';
+          if (lower === 'open' || lower === 'overdue') return 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100';
+          if (lower.includes('positive')) return 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200';
+          if (lower === 'pending' || lower.includes('progress')) return 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100';
+        }
+        if (key === 'severity') {
+          if (lower === 'minor') return 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100';
+          if (lower === 'major') return 'bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-100';
+          if (lower === 'serious') return 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100';
+          if (lower === 'positive') return 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100';
+        }
+        if (key === 'reportedBy' || key === 'assignedTo') {
+          return 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100';
+        }
+        return 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100';
+      };
+
+      const formatPillValue = (k, v) => {
+        if (k === 'reportedBy' || k === 'assignedTo') {
+          const opt = (pickerOptions[k] || []).find(o => o.value === v);
+          return opt ? opt.primary : v;
+        }
+        return v;
+      };
+
+      bar.classList.remove('hidden');
+      bar.classList.add('flex');
+      bar.innerHTML = entries.map(([k, v]) => `
+        <button type="button" data-filter-key="${escapeHtml(k)}" data-filter-val="${escapeHtml(v)}" onclick="toggleQuickFilter(this.dataset.filterKey, this.dataset.filterVal)" class="max-w-full inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-semibold transition ${getPillColorClass(k, v)}">
+          <span class="truncate">${labelMap[k] || k}: ${escapeHtml(formatPillValue(k, v))}</span>
+          <span class="opacity-70 font-bold shrink-0">×</span>
+        </button>
+      `).join('') + `
+        <button type="button" onclick="resetAllFilters()" class="px-2.5 py-1 rounded-full bg-slate-200/80 text-slate-700 text-[11px] font-semibold hover:bg-slate-300 transition">
+          Reset Semua
+        </button>
+      `;
+    }
+
+    // ========================================================================
+    // 5. RENDER DASHBOARD (KPI + 4 GRAFIK + LEADERBOARD TOP 10)
+    // ========================================================================
+    function renderDashboard() {
+      const filtered = getFilteredData();
+      document.getElementById('filteredSummaryText').textContent = `${filtered.length} / ${allObservations.length} data`;
+
+      renderActiveFilterPills();
+      renderKPIs(filtered);
+
+      if (typeof Chart !== 'undefined') {
+        renderTrendChart(filtered);
+        renderCompanyPerformanceCards(filtered);
+        renderDonutChart(filtered);
+        renderHazardChart(filtered);
+      }
+
+      renderLeaderboards(filtered);
+
+      if (typeof lucide !== 'undefined') {
+        lucide.createIcons();
+      }
+    }
+
+    function renderKPIs(data) {
+      const total = data.length;
+      let openCount = 0;
+      let closedCount = 0;
+      let positiveCount = 0;
+      let majorCount = 0;
+      let seriousCount = 0;
+      let overdueCount = 0;
+
+      data.forEach(obs => {
+        const st = String(obs.Status || 'Open').trim().toLowerCase();
+        const isPos = st === 'positive' || String(obs.Type_of_Finding || '').toLowerCase().includes('positive');
+
+        if (isPos) {
+          positiveCount++;
+        } else if (st === 'closed') {
+          closedCount++;
+        } else {
+          openCount++;
+        }
+
+        const sev = normalizeSeverityCategory(obs);
+        if (sev === 'Major') majorCount++;
+        if (sev === 'Serious') seriousCount++;
+
+        if (isRecordOverdue(obs)) overdueCount++;
+      });
+
+      const pct = (n, denom) => denom > 0 ? Math.round((n / denom) * 100) : 0;
+      const actionableTotal = openCount + closedCount;
+
+      document.getElementById('kpiTotal').textContent = total;
+      document.getElementById('kpiOpen').textContent = openCount;
+      document.getElementById('kpiOpenPct').textContent = `${pct(openCount, total)}% masih aktif`;
+      document.getElementById('kpiClosed').textContent = closedCount;
+      document.getElementById('kpiClosedPct').textContent = `${pct(closedCount, actionableTotal)}% close-out rate`;
+      document.getElementById('kpiPositive').textContent = positiveCount;
+      document.getElementById('kpiPositivePct').textContent = `${pct(positiveCount, total)}% dari total`;
+      document.getElementById('kpiMajor').textContent = majorCount;
+      document.getElementById('kpiSeriousSub').textContent = `${seriousCount} Serious`;
+      document.getElementById('kpiOverdue').textContent = overdueCount;
+
+      const toggleRing = (id, isActive, ringClass) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('ring-2', 'ring-sky-500', 'ring-emerald-500', 'ring-orange-500', 'ring-amber-500', 'ring-rose-500');
+        if (isActive) el.classList.add('ring-2', ringClass);
+      };
+
+      toggleRing('kpiOpenCard', activeFilters.status === 'Open', 'ring-rose-500');
+      toggleRing('kpiClosedCard', activeFilters.status === 'Closed', 'ring-emerald-500');
+      toggleRing('kpiPositiveCard', activeFilters.findingType === 'Positive Observation', 'ring-emerald-500');
+      toggleRing('kpiMajorCard', activeFilters.severity === 'Major', 'ring-orange-500');
+      toggleRing('kpiOverdueCard', activeFilters.status === 'Overdue', 'ring-rose-500');
+    }
+
+    // ------------------------------------------------------------------------
+    // CHART 1: TREN OBSERVASI (DEFAULT: DATE)
+    // ------------------------------------------------------------------------
+    function setTrendMode(mode) {
+      trendMode = mode;
+      const btnDate = document.getElementById('btnTrendDate');
+      const btnWeek = document.getElementById('btnTrendWeek');
+
+      if (mode === 'date') {
+        btnDate.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition bg-white text-emerald-700 shadow-xs';
+        btnWeek.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition text-slate-500';
+      } else {
+        btnWeek.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition bg-white text-emerald-700 shadow-xs';
+        btnDate.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition text-slate-500';
+      }
+      renderTrendChart(getFilteredData());
+    }
+
+    function renderTrendChart(data) {
+      const ctx = document.getElementById('trendChartCanvas').getContext('2d');
+      const buckets = {};
+
+      data.forEach(obs => {
+        let key;
+        if (trendMode === 'week') {
+          key = obs.Week ? `W${String(obs.Week).padStart(2, '0')}` : 'W-';
+        } else {
+          key = String(obs.Date || '').trim().slice(0, 10) || 'Tanpa Tgl';
+        }
+        if (!buckets[key]) buckets[key] = { unsafe: 0, positive: 0 };
+
+        const findingLower = String(obs.Type_of_Finding || '').trim().toLowerCase();
+        if (findingLower.includes('positive')) {
+          buckets[key].positive++;
+        } else if (
+          findingLower.includes('unsafe') ||
+          findingLower.includes('condition') ||
+          findingLower.includes('action') ||
+          findingLower.includes('act')
+        ) {
+          buckets[key].unsafe++;
+        }
+      });
+
+      const keys = Object.keys(buckets).sort();
+      const unsafes = keys.map(k => buckets[k].unsafe);
+      const positives = keys.map(k => buckets[k].positive);
+
+      if (trendChartInstance) trendChartInstance.destroy();
+      trendChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: keys.length ? keys : ['Belum Ada Data'],
+          datasets: [
+            {
+              label: 'Unsafe (Cond + Act)',
+              data: unsafes.length ? unsafes : [0],
+              borderColor: '#ef4444',
+              backgroundColor: 'rgba(239, 68, 68, 0.10)',
+              fill: true,
+              tension: 0.35,
+              pointRadius: 3.5,
+              pointBackgroundColor: '#ef4444',
+              borderWidth: 2.5
+            },
+            {
+              label: 'Positive Obs',
+              data: positives.length ? positives : [0],
+              borderColor: STANDARD_COLORS.finding.positive,
+              backgroundColor: 'rgba(16, 185, 129, 0.14)',
+              fill: true,
+              tension: 0.35,
+              pointRadius: 3.5,
+              pointBackgroundColor: STANDARD_COLORS.finding.positive,
+              borderWidth: 2.5
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 250 },
+          plugins: {
+            legend: {
+              position: 'top',
+              align: 'end',
+              labels: { boxWidth: 10, usePointStyle: true, pointStyle: 'circle', font: { size: 10, family: 'Inter' } }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { font: { size: 10 }, maxRotation: 35, autoSkip: true, maxTicksLimit: 8 }
+            },
+            y: {
+              beginAtZero: true,
+              ticks: { precision: 0, font: { size: 10 } },
+              grid: { color: '#f1f5f9' }
+            }
+          }
+        }
+      });
+    }
+
+    // ------------------------------------------------------------------------
+    // CHART 2: PERFORMA PER KONTRAKTOR & AREA (LAZY-RENDER #2 + SEARCH & NAV #3)
+    // ------------------------------------------------------------------------
+    function setGroupMode(mode) {
+      groupMode = mode;
+      const btnC = document.getElementById('btnGroupContractor');
+      const btnL = document.getElementById('btnGroupLocation');
+      const searchInput = document.getElementById('companySearchInput');
+
+      if (mode === 'contractor') {
+        btnC.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition bg-white text-emerald-700 shadow-xs whitespace-nowrap';
+        btnL.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition text-slate-500 whitespace-nowrap';
+        if (searchInput) searchInput.placeholder = 'Cari kontraktor...';
+      } else {
+        btnL.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition bg-white text-emerald-700 shadow-xs whitespace-nowrap';
+        btnC.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition text-slate-500 whitespace-nowrap';
+        if (searchInput) searchInput.placeholder = 'Cari lokasi...';
+      }
+      renderCompanyPerformanceCards(getFilteredData());
+    }
+
+    function handleCompanySearch(val) {
+      companySearchQuery = String(val || '').trim();
+      const clearBtn = document.getElementById('companySearchClear');
+      if (clearBtn) {
+        if (companySearchQuery) clearBtn.classList.remove('hidden');
+        else clearBtn.classList.add('hidden');
+      }
+      renderCompanyPerformanceCards(getFilteredData());
+    }
+
+    function clearCompanySearch() {
+      companySearchQuery = '';
+      const input = document.getElementById('companySearchInput');
+      if (input) input.value = '';
+      const clearBtn = document.getElementById('companySearchClear');
+      if (clearBtn) clearBtn.classList.add('hidden');
+      renderCompanyPerformanceCards(getFilteredData());
+    }
+
+    function updateCompanySlideIndicator(index) {
+      currentCompanySlideIndex = index;
+      const ind = document.getElementById('companySlideIndicator');
+      const prevBtn = document.getElementById('btnSlidePrev');
+      const nextBtn = document.getElementById('btnSlideNext');
+
+      if (ind) {
+        ind.textContent = totalCompanySlides > 0 ? `${index + 1} / ${totalCompanySlides}` : '0 / 0';
+      }
+      if (prevBtn) prevBtn.disabled = totalCompanySlides <= 1 || index <= 0;
+      if (nextBtn) nextBtn.disabled = totalCompanySlides <= 1 || index >= totalCompanySlides - 1;
+    }
+
+    function stepCompanyCarousel(delta) {
+      const container = document.getElementById('companyCardsContainer');
+      if (!container || totalCompanySlides === 0) return;
+      const target = Math.max(0, Math.min(totalCompanySlides - 1, currentCompanySlideIndex + delta));
+      const slides = container.querySelectorAll('.company-slide');
+      if (slides[target]) {
+        renderCompanyChartsForIndex(target);
+        slides[target].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+        updateCompanySlideIndicator(target);
+      }
+    }
+
+    const SHARED_COMPANY_BAR_OPTIONS = {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 200 },
+      plugins: { legend: { display: false } },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { font: { size: 10, weight: '600', family: 'Inter' }, color: '#334155' }
+        },
+        y: {
+          beginAtZero: true,
+          ticks: { precision: 0, font: { size: 9 }, maxTicksLimit: 4 },
+          grid: { color: '#f1f5f9' }
+        }
+      }
+    };
+
+    function renderCompanyChartsForIndex(idx) {
+      if (renderedCompanySlides.has(idx)) return;
+      const stat = companySlideStats[idx];
+      if (!stat || typeof Chart === 'undefined') return;
+
+      renderedCompanySlides.add(idx);
+
+      const statusCanvas = document.getElementById(`companyStatusCanvas_${idx}`);
+      if (statusCanvas) {
+        const statusChart = new Chart(statusCanvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: ['Closed', 'Open', 'Positive'],
+            datasets: [{
+              label: 'Status & Positive',
+              data: [stat.closed, stat.open, stat.positive],
+              backgroundColor: [
+                STANDARD_COLORS.status.closed,
+                STANDARD_COLORS.status.open,
+                STANDARD_COLORS.status.positive
+              ],
+              borderRadius: 6,
+              barPercentage: 0.55,
+              categoryPercentage: 0.78
+            }]
+          },
+          options: SHARED_COMPANY_BAR_OPTIONS
+        });
+        companyChartInstances.push(statusChart);
+      }
+
+      const sevCanvas = document.getElementById(`companySeverityCanvas_${idx}`);
+      if (sevCanvas) {
+        const sevChart = new Chart(sevCanvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: ['Minor', 'Major', 'Serious', 'Positive'],
+            datasets: [{
+              label: 'Severity',
+              data: [stat.minor, stat.major, stat.serious, stat.sevPositive],
+              backgroundColor: [
+                STANDARD_COLORS.severity.minor,
+                STANDARD_COLORS.severity.major,
+                STANDARD_COLORS.severity.serious,
+                STANDARD_COLORS.severity.positive
+              ],
+              borderRadius: 6,
+              barPercentage: 0.58,
+              categoryPercentage: 0.8
+            }]
+          },
+          options: SHARED_COMPANY_BAR_OPTIONS
+        });
+        companyChartInstances.push(sevChart);
+      }
+    }
+
+    function renderAllLazyCompanyCharts() {
+      for (let i = 0; i < companySlideStats.length; i++) {
+        renderCompanyChartsForIndex(i);
+      }
+    }
+
+    function renderCompanyPerformanceCards(data) {
+      const container = document.getElementById('companyCardsContainer');
+
+      if (companyObserver) {
+        companyObserver.disconnect();
+        companyObserver = null;
+      }
+      companyChartInstances.forEach(inst => inst.destroy());
+      companyChartInstances = [];
+      companySlideStats = [];
+      renderedCompanySlides = new Set();
+
+      const groups = {};
+      data.forEach(obs => {
+        const key = String(groupMode === 'contractor' ? obs.General_Contractor : obs.Location || '').trim() || 'Tidak Diketahui';
+        if (!groups[key]) {
+          groups[key] = {
+            total: 0,
+            closed: 0,
+            open: 0,
+            positive: 0,
+            overdue: 0,
+            minor: 0,
+            major: 0,
+            serious: 0,
+            sevPositive: 0
+          };
+        }
+        const g = groups[key];
+        g.total++;
+
+        const st = String(obs.Status || 'Open').trim().toLowerCase();
+        const isPos = st === 'positive' || String(obs.Type_of_Finding || '').toLowerCase().includes('positive');
+        if (isPos) {
+          g.positive++;
+        } else if (st === 'closed') {
+          g.closed++;
+        } else {
+          g.open++;
+        }
+
+        if (isRecordOverdue(obs)) g.overdue++;
+
+        const sev = normalizeSeverityCategory(obs);
+        if (sev === 'Minor') g.minor++;
+        else if (sev === 'Major') g.major++;
+        else if (sev === 'Serious') g.serious++;
+        else if (sev === 'Positive') g.sevPositive++;
+      });
+
+      let entries = Object.entries(groups).sort((a, b) => b[1].total - a[1].total);
+
+      // Filter berdasarkan mini search (#3)
+      if (companySearchQuery) {
+        const q = companySearchQuery.toLowerCase();
+        entries = entries.filter(([name]) => name.toLowerCase().includes(q));
+      }
+
+      totalCompanySlides = entries.length;
+      currentCompanySlideIndex = 0;
+      updateCompanySlideIndicator(0);
+
+      if (entries.length === 0) {
+        container.innerHTML = `
+          <div class="w-full rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-400">
+            ${companySearchQuery ? `Tidak ada hasil untuk "${escapeHtml(companySearchQuery)}".` : 'Belum ada data untuk ditampilkan pada filter ini.'}
+          </div>
+        `;
+        return;
+      }
+
+      const filterKey = groupMode === 'contractor' ? 'contractor' : 'location';
+      companySlideStats = entries.map(([, stat]) => stat);
+
+      container.innerHTML = entries.map(([name, stat], idx) => {
+        const actionable = stat.closed + stat.open;
+        const closeRate = actionable > 0 ? Math.round((stat.closed / actionable) * 100) : (stat.positive > 0 ? 100 : 0);
+        const isSelected = activeFilters[filterKey] === name;
+
+        return `
+          <div class="company-slide rounded-2xl bg-slate-50/90 border ${isSelected ? 'border-emerald-500 ring-2 ring-emerald-500/20' : 'border-slate-200/90'} p-3.5 flex flex-col gap-2.5" data-slide-idx="${idx}">
+            <!-- Header Kartu Perusahaan -->
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded-md bg-slate-900 text-white font-mono text-[10px] font-bold">#${idx + 1}</span>
+                  <span class="text-[11px] font-bold text-slate-900 leading-snug break-words">${escapeHtml(name)}</span>
+                </div>
+                <div class="mt-1 flex items-center gap-2 text-[10px]">
+                  <span class="font-semibold text-slate-600">Total: <b class="text-slate-900">${stat.total}</b></span>
+                  ${stat.overdue > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold">Overdue: ${stat.overdue}</span>` : ''}
+                </div>
+              </div>
+              <button type="button" data-filter-key="${filterKey}" data-filter-val="${escapeHtml(name)}" onclick="toggleQuickFilter(this.dataset.filterKey, this.dataset.filterVal)" class="shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-semibold transition no-print ${isSelected ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700'}">
+                ${isSelected ? 'Aktif' : 'Filter'}
+              </button>
+            </div>
+
+            <!-- Progress Close-Out Rate -->
+            <div>
+              <div class="flex items-center justify-between text-[10px] mb-1">
+                <span class="text-slate-500 font-medium">Close-Out Rate</span>
+                <span class="font-mono font-bold text-emerald-700">${closeRate}%</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                <div class="h-full rounded-full bg-emerald-500 transition-all" style="width: ${closeRate}%"></div>
+              </div>
+            </div>
+
+            <!-- Grafik 1: Status & Positive -->
+            <div class="bg-white rounded-xl border border-slate-200/70 p-2.5">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[10px] font-bold text-slate-700 uppercase tracking-wide">Status & Positive</span>
+                <span class="font-mono text-[10px] font-semibold">
+                  <span class="text-emerald-600">C:${stat.closed}</span> •
+                  <span class="text-rose-600">O:${stat.open}</span> •
+                  <span class="text-slate-500">P:${stat.positive}</span>
+                </span>
+              </div>
+              <div class="relative h-28 w-full">
+                <canvas id="companyStatusCanvas_${idx}"></canvas>
+              </div>
+            </div>
+
+            <!-- Grafik 2: Severity -->
+            <div class="bg-white rounded-xl border border-slate-200/70 p-2.5">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[10px] font-bold text-slate-700 uppercase tracking-wide">Severity</span>
+                <span class="font-mono text-[9.5px] font-semibold">
+                  <span class="text-amber-500">Min:${stat.minor}</span> •
+                  <span class="text-orange-500">Maj:${stat.major}</span> •
+                  <span class="text-rose-600">Ser:${stat.serious}</span> •
+                  <span class="text-emerald-600">Pos:${stat.sevPositive}</span>
+                </span>
+              </div>
+              <div class="relative h-28 w-full">
+                <canvas id="companySeverityCanvas_${idx}"></canvas>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.scrollLeft = 0;
+
+      // Render 2 kartu pertama langsung agar instan, sisanya Lazy-Render via IntersectionObserver (#2)
+      renderCompanyChartsForIndex(0);
+      if (entries.length > 1) renderCompanyChartsForIndex(1);
+
+      if ('IntersectionObserver' in window) {
+        companyObserver = new IntersectionObserver((obsEntries) => {
+          obsEntries.forEach(entry => {
+            if (entry.isIntersecting) {
+              const idx = Number(entry.target.dataset.slideIdx);
+              if (!isNaN(idx)) {
+                renderCompanyChartsForIndex(idx);
+                if (idx + 1 < entries.length) renderCompanyChartsForIndex(idx + 1);
+              }
+            }
+          });
+        }, {
+          root: container,
+          rootMargin: '220px'
+        });
+
+        container.querySelectorAll('.company-slide').forEach(slide => {
+          companyObserver.observe(slide);
+        });
+      } else {
+        renderAllLazyCompanyCharts();
+      }
+
+      // Sinkronisasi indikator "1 / N" saat pengguna menggeser secara manual
+      let scrollDebounce = null;
+      container.onscroll = () => {
+        if (scrollDebounce) clearTimeout(scrollDebounce);
+        scrollDebounce = setTimeout(() => {
+          const slides = container.querySelectorAll('.company-slide');
+          if (!slides.length) return;
+          const slideStep = slides[0].offsetWidth + 12;
+          const approxIdx = Math.round(container.scrollLeft / Math.max(slideStep, 1));
+          const clamped = Math.max(0, Math.min(slides.length - 1, approxIdx));
+          updateCompanySlideIndicator(clamped);
+          renderCompanyChartsForIndex(clamped);
+        }, 60);
+      };
+    }
+
+    // ------------------------------------------------------------------------
+    // CHART 3: KOMPOSISI OBSERVASI (DOUGHNUT: TIPE | STATUS | SEVERITY)
+    // ------------------------------------------------------------------------
+    function setDonutMode(mode) {
+      donutMode = mode;
+      const buttons = {
+        finding: document.getElementById('btnDonutFinding'),
+        status: document.getElementById('btnDonutStatus'),
+        severity: document.getElementById('btnDonutSeverity')
+      };
+      Object.entries(buttons).forEach(([k, btn]) => {
+        if (!btn) return;
+        btn.className = k === mode
+          ? 'px-2 py-1 rounded-lg text-[11px] font-semibold transition bg-white text-emerald-700 shadow-xs'
+          : 'px-2 py-1 rounded-lg text-[11px] font-semibold transition text-slate-500';
+      });
+      renderDonutChart(getFilteredData());
+    }
+
+    function renderDonutChart(data) {
+      const ctx = document.getElementById('donutChartCanvas').getContext('2d');
+      const legendEl = document.getElementById('donutLegendContainer');
+
+      // Inisialisasi seluruh kategori standar agar legend selalu tampil lengkap (meski nilai = 0)
+      const counts = {};
+      if (donutMode === 'finding') {
+        counts['Positive Observation'] = 0;
+        counts['Unsafe Condition'] = 0;
+        counts['Unsafe Actions'] = 0;
+      } else if (donutMode === 'severity') {
+        counts['Minor'] = 0;
+        counts['Major'] = 0;
+        counts['Serious'] = 0;
+        counts['Positive'] = 0;
+      } else {
+        counts['Open'] = 0;
+        counts['In Progress'] = 0;
+        counts['Closed'] = 0;
+        counts['Positive'] = 0;
+        counts['Overdue'] = 0;
+      }
+
+      data.forEach(obs => {
+        let key;
+        if (donutMode === 'finding') {
+          const rawFind = String(obs.Type_of_Finding || '').trim();
+          const lowerFind = rawFind.toLowerCase();
+          if (lowerFind.includes('positive')) key = 'Positive Observation';
+          else if (lowerFind.includes('action') || lowerFind.includes('act')) key = 'Unsafe Actions';
+          else if (lowerFind.includes('condition')) key = 'Unsafe Condition';
+          else key = rawFind || 'Lainnya';
+        } else if (donutMode === 'severity') {
+          key = normalizeSeverityCategory(obs);
+        } else {
+          const rawStatus = String(obs.Status || 'Open').trim();
+          const lowerSt = rawStatus.toLowerCase();
+          const isPos = lowerSt === 'positive' || String(obs.Type_of_Finding || '').toLowerCase().includes('positive');
+          if (isPos) {
+            key = 'Positive';
+          } else if (isRecordOverdue(obs)) {
+            key = 'Overdue';
+          } else if (lowerSt === 'closed') {
+            key = 'Closed';
+          } else if (lowerSt.includes('progress')) {
+            key = 'In Progress';
+          } else if (lowerSt === 'open' || !rawStatus) {
+            key = 'Open';
+          } else {
+            key = rawStatus;
+          }
+        }
+        counts[key] = (counts[key] || 0) + 1;
+      });
+
+      const labels = Object.keys(counts);
+      const values = labels.map(k => counts[k]);
+      const totalCount = values.reduce((a, b) => a + b, 0);
+      const colors = labels.map(l => {
+        if (donutMode === 'finding') return getFindingColor(l);
+        if (donutMode === 'severity') return getSeverityColor(l);
+        return getStatusColor(l);
+      });
+
+      // Render HTML Legend lengkap di bawah chart (anti-terpotong & bisa diklik untuk filter)
+      if (legendEl) {
+        const filterKey = donutMode === 'finding' ? 'findingType' : (donutMode === 'severity' ? 'severity' : 'status');
+        const activeVal = String(activeFilters[filterKey] || '').toLowerCase();
+
+        legendEl.innerHTML = labels.map((label, idx) => {
+          const val = values[idx] || 0;
+          const pct = totalCount > 0 ? Math.round((val / totalCount) * 100) : 0;
+          const color = colors[idx];
+          const isSelected = activeVal && activeVal === label.toLowerCase();
+          const isZero = val === 0;
+
+          return `
+            <button type="button" data-filter-key="${filterKey}" data-filter-val="${escapeHtml(label)}" onclick="toggleQuickFilter(this.dataset.filterKey, this.dataset.filterVal)" class="w-full px-2.5 py-1.5 rounded-xl border text-left flex items-center justify-between gap-1.5 active:scale-[0.98] transition ${isSelected ? 'bg-emerald-50 border-emerald-400 ring-1 ring-emerald-400/40' : 'bg-slate-50/80 border-slate-200/80 hover:bg-slate-100'} ${isZero ? 'opacity-65' : ''}">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${color}"></span>
+                <span class="text-[10.5px] font-semibold text-slate-700 truncate">${escapeHtml(label)}</span>
+              </div>
+              <span class="shrink-0 font-mono text-[10px] font-bold text-slate-900">${val} <span class="text-slate-400 font-medium">(${pct}%)</span></span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      const hasAnyData = totalCount > 0;
+      const donutDataLabelsPlugin = {
+        id: 'donutDataLabels',
+        afterDatasetsDraw(chart) {
+          const { ctx: c, data: chartData } = chart;
+          const dataset = chartData.datasets[0];
+          const meta = chart.getDatasetMeta(0);
+          if (!meta || !meta.data || !meta.data.length) return;
+
+          const visibleTotal = hasAnyData
+            ? dataset.data.reduce((sum, val, i) => chart.getDataVisibility(i) ? sum + (Number(val) || 0) : sum, 0)
+            : 0;
+
+          c.save();
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+
+          if (visibleTotal > 0) {
+            meta.data.forEach((arc, index) => {
+              if (!chart.getDataVisibility(index)) return;
+              const value = Number(dataset.data[index]) || 0;
+              if (value <= 0) return;
+
+              const angleSpan = arc.endAngle - arc.startAngle;
+              if (angleSpan < 0.16) return;
+
+              const pos = arc.tooltipPosition();
+              const pct = Math.round((value / visibleTotal) * 100);
+              const bgColor = Array.isArray(dataset.backgroundColor)
+                ? dataset.backgroundColor[index]
+                : '#334155';
+
+              const isLightSlice = String(bgColor).toLowerCase() === '#eab308';
+              c.fillStyle = isLightSlice ? '#0f172a' : '#ffffff';
+              c.font = '700 11px Inter, sans-serif';
+
+              if (angleSpan >= 0.42) {
+                c.fillText(String(value), pos.x, pos.y - 5);
+                c.font = '600 9px Inter, sans-serif';
+                c.fillStyle = isLightSlice ? 'rgba(15, 23, 42, 0.8)' : 'rgba(255, 255, 255, 0.9)';
+                c.fillText(`${pct}%`, pos.x, pos.y + 7);
+              } else {
+                c.fillText(String(value), pos.x, pos.y);
+              }
+            });
+          }
+
+          // Total angka di bagian tengah Doughnut
+          const { left, right, top, bottom } = chart.chartArea;
+          const centerX = (left + right) / 2;
+          const centerY = (top + bottom) / 2;
+
+          c.fillStyle = '#0f172a';
+          c.font = '700 20px Poppins, sans-serif';
+          c.fillText(String(visibleTotal), centerX, centerY - 6);
+
+          c.fillStyle = '#64748b';
+          c.font = '600 10px Inter, sans-serif';
+          c.fillText('Total', centerX, centerY + 11);
+
+          c.restore();
+        }
+      };
+
+      if (donutChartInstance) donutChartInstance.destroy();
+      donutChartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: hasAnyData ? labels : ['Belum Ada Data'],
+          datasets: [{
+            data: hasAnyData ? values : [1],
+            backgroundColor: hasAnyData ? colors : ['#e2e8f0'],
+            borderWidth: 2,
+            borderColor: '#ffffff',
+            hoverOffset: 6
+          }]
+        },
+        plugins: [donutDataLabelsPlugin],
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '56%',
+          animation: { duration: 250 },
+          onClick: (_, elements) => {
+            if (!elements.length || !hasAnyData) return;
+            const clickedLabel = labels[elements[0].index];
+            if (donutMode === 'finding') toggleQuickFilter('findingType', clickedLabel);
+            else if (donutMode === 'severity') toggleQuickFilter('severity', clickedLabel);
+            else toggleQuickFilter('status', clickedLabel);
+          },
+          plugins: {
+            tooltip: {
+              callbacks: {
+                label: (context) => {
+                  if (!hasAnyData) return ' Belum Ada Data';
+                  const val = context.parsed || 0;
+                  const pct = totalCount > 0 ? Math.round((val / totalCount) * 100) : 0;
+                  return ` ${context.label}: ${val} (${pct}%)`;
+                }
+              }
+            },
+            legend: {
+              display: false
+            }
+          }
+        }
+      });
+    }
+
+    // ------------------------------------------------------------------------
+    // CHART 4: TOP KATEGORI BAHAYA (HORIZONTAL BAR)
+    // ------------------------------------------------------------------------
+    function renderHazardChart(data) {
+      const ctx = document.getElementById('hazardChartCanvas').getContext('2d');
+      const counts = {};
+
+      data.forEach(obs => {
+        const key = String(obs.Type_of_Hazard || 'Others').trim() || 'Others';
+        counts[key] = (counts[key] || 0) + 1;
+      });
+
+      const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 7);
+      const labels = sorted.map(([k]) => k);
+      const values = sorted.map(([, v]) => v);
+
+      if (hazardChartInstance) hazardChartInstance.destroy();
+      hazardChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels.length ? labels : ['Belum Ada Data'],
+          datasets: [{
+            label: 'Jumlah Temuan',
+            data: values.length ? values : [0],
+            backgroundColor: '#059669',
+            borderRadius: 6,
+            barThickness: 16
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 250 },
+          onClick: (_, elements) => {
+            if (!elements.length || !labels.length) return;
+            toggleQuickFilter('hazard', labels[elements[0].index]);
+          },
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              ticks: { precision: 0, font: { size: 10 } },
+              grid: { color: '#f1f5f9' }
+            },
+            y: {
+              grid: { display: false },
+              ticks: { font: { size: 10, weight: '500' }, color: '#334155' }
+            }
+          }
+        }
+      });
+    }
+
+    // ------------------------------------------------------------------------
+    // SECTION 5: HSSE LEADERBOARD (TOP 10 OBSERVER & TOP 10 RESOLVER)
+    // ------------------------------------------------------------------------
+    function scrollToLeaderboard(index) {
+      const carousel = document.getElementById('leaderboardCarousel');
+      if (!carousel) return;
+      const slides = carousel.querySelectorAll('.leaderboard-slide');
+      if (slides[index]) {
+        slides[index].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+      }
+      updateLeaderboardTabUI(index);
+    }
+
+    function updateLeaderboardTabUI(activeIndex) {
+      const btnObs = document.getElementById('btnLbObserver');
+      const btnRes = document.getElementById('btnLbResolver');
+      if (!btnObs || !btnRes) return;
+      if (activeIndex === 0) {
+        btnObs.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition bg-white text-emerald-700 shadow-xs whitespace-nowrap';
+        btnRes.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition text-slate-500 whitespace-nowrap';
+      } else {
+        btnRes.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition bg-white text-emerald-700 shadow-xs whitespace-nowrap';
+        btnObs.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition text-slate-500 whitespace-nowrap';
+      }
+    }
+
+    function renderRankBadge(rankIndex) {
+      if (rankIndex === 0) {
+        return `
+          <div class="w-6 h-6 rounded-lg bg-amber-100 border border-amber-300 text-amber-600 flex items-center justify-center shrink-0" title="Juara 1">
+            <i data-lucide="trophy" class="w-3.5 h-3.5 fill-amber-400 text-amber-600"></i>
+          </div>
+        `;
+      }
+      if (rankIndex === 1) {
+        return `
+          <div class="w-6 h-6 rounded-lg bg-slate-200/80 border border-slate-300 text-slate-600 flex items-center justify-center shrink-0" title="Juara 2">
+            <i data-lucide="trophy" class="w-3.5 h-3.5 fill-slate-300 text-slate-600"></i>
+          </div>
+        `;
+      }
+      if (rankIndex === 2) {
+        return `
+          <div class="w-6 h-6 rounded-lg bg-orange-100 border border-orange-300 text-orange-700 flex items-center justify-center shrink-0" title="Juara 3">
+            <i data-lucide="trophy" class="w-3.5 h-3.5 fill-orange-300 text-orange-700"></i>
+          </div>
+        `;
+      }
+      return `
+        <div class="w-6 h-6 rounded-lg bg-slate-100 border border-slate-200 text-slate-600 font-mono text-[10px] font-bold flex items-center justify-center shrink-0">
+          ${rankIndex + 1}
+        </div>
+      `;
+    }
+
+    function getRankRowHighlight(rankIndex, isSelected) {
+      if (isSelected) return 'bg-emerald-50/90 border-emerald-400 ring-1 ring-emerald-400/40';
+      if (rankIndex === 0) return 'bg-amber-50/60 border-amber-200/90';
+      if (rankIndex === 1) return 'bg-slate-50 border-slate-200/90';
+      if (rankIndex === 2) return 'bg-orange-50/50 border-orange-200/80';
+      return 'bg-white border-slate-200/80';
+    }
+
+    function renderLeaderboards(data) {
+      const container = document.getElementById('leaderboardCarousel');
+      if (!container) return;
+
+      const personDir = buildPersonDirectory(allObservations);
+      const observerMap = {};
+      const resolverMap = {};
+
+      data.forEach(obs => {
+        const reporter = getReportedBy(obs);
+        const assignee = getAssignedTo(obs);
+        const rating = getNumericRating(obs);
+        const st = String(obs.Status || 'Open').trim().toLowerCase();
+        const isPos = st === 'positive' || String(obs.Type_of_Finding || '').toLowerCase().includes('positive');
+        const isClosed = st === 'closed';
+        const isOpen = !isClosed && !isPos;
+
+        if (reporter) {
+          if (!observerMap[reporter]) {
+            const meta = formatPersonDisplay(reporter, obs, 'observer', personDir);
+            observerMap[reporter] = {
+              name: reporter,
+              primaryLabel: meta.primary,
+              company: meta.company,
+              total: 0,
+              positive: 0,
+              closed: 0,
+              open: 0,
+              totalStars: 0,
+              ratedCount: 0
+            };
+          } else if (!observerMap[reporter].company) {
+            const meta = formatPersonDisplay(reporter, obs, 'observer', personDir);
+            if (meta.company) observerMap[reporter].company = meta.company;
+          }
+          const o = observerMap[reporter];
+          o.total++;
+          if (isPos) o.positive++;
+          else if (isClosed) o.closed++;
+          else o.open++;
+          if (rating > 0) {
+            o.totalStars += rating;
+            o.ratedCount++;
+          }
+        }
+
+        if (assignee) {
+          if (!resolverMap[assignee]) {
+            const meta = formatPersonDisplay(assignee, obs, 'resolver', personDir);
+            resolverMap[assignee] = {
+              name: assignee,
+              primaryLabel: meta.primary,
+              company: meta.company,
+              total: 0,
+              closed: 0,
+              open: 0,
+              positive: 0,
+              totalStars: 0,
+              ratedCount: 0
+            };
+          } else if (!resolverMap[assignee].company) {
+            const meta = formatPersonDisplay(assignee, obs, 'resolver', personDir);
+            if (meta.company) resolverMap[assignee].company = meta.company;
+          }
+          const r = resolverMap[assignee];
+          r.total++;
+          if (isPos) r.positive++;
+          else if (isClosed) r.closed++;
+          else if (isOpen) r.open++;
+          if (rating > 0) {
+            r.totalStars += rating;
+            r.ratedCount++;
+          }
+        }
+      });
+
+      const topObservers = Object.values(observerMap)
+        .sort((a, b) => (b.total - a.total) || (b.totalStars - a.totalStars) || (b.positive - a.positive))
+        .slice(0, 10);
+
+      const topResolvers = Object.values(resolverMap)
+        .sort((a, b) => {
+          if (b.totalStars !== a.totalStars) return b.totalStars - a.totalStars;
+          const avgA = a.ratedCount ? a.totalStars / a.ratedCount : 0;
+          const avgB = b.ratedCount ? b.totalStars / b.ratedCount : 0;
+          if (avgB !== avgA) return avgB - avgA;
+          return (b.closed - a.closed) || (b.total - a.total);
+        })
+        .slice(0, 10);
+
+      const renderObserverRows = () => {
+        if (topObservers.length === 0) {
+          return `<div class="rounded-xl border border-dashed border-slate-200 p-4 text-center text-[11px] text-slate-400">Belum ada data kolom <b>Reported_By</b>.</div>`;
+        }
+        return topObservers.map((item, idx) => {
+          const isSelected = activeFilters.reportedBy === item.name;
+          const avgStar = item.ratedCount > 0 ? (item.totalStars / item.ratedCount).toFixed(1) : null;
+          return `
+            <div data-filter-key="reportedBy" data-filter-val="${escapeHtml(item.name)}" onclick="toggleQuickFilter(this.dataset.filterKey, this.dataset.filterVal)" class="w-full min-w-0 overflow-hidden cursor-pointer rounded-xl border px-2 py-1.5 transition hover:border-emerald-400 active:scale-[0.99] ${getRankRowHighlight(idx, isSelected)}">
+              <div class="flex items-start gap-2 w-full min-w-0">
+                <div class="pt-0.5 shrink-0">${renderRankBadge(idx)}</div>
+                <div class="min-w-0 flex-1 overflow-hidden">
+                  <div class="flex items-center justify-between gap-1.5 min-w-0">
+                    <p class="min-w-0 flex-1 text-[11px] font-bold text-slate-900 truncate leading-tight" title="${escapeHtml(item.primaryLabel)}">${escapeHtml(item.primaryLabel)}</p>
+                    <span class="shrink-0 px-1.5 py-0.5 rounded-md bg-emerald-600 text-white font-mono text-[9px] font-bold leading-none">${item.total} Obs</span>
+                  </div>
+                  ${item.company ? `<p class="text-[9.5px] font-medium text-slate-500 truncate leading-tight mt-0.5" title="${escapeHtml(item.company)}">${escapeHtml(item.company)}</p>` : ''}
+                  <div class="meta-hscroll mt-1">
+                    <span class="shrink-0 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-100/90 text-amber-800 text-[9px] font-bold leading-none">
+                      ★ ${item.totalStars}${avgStar ? ` (${avgStar})` : ''}
+                    </span>
+                    <span class="shrink-0 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[9px] font-semibold leading-none">
+                      Pos ${item.positive}
+                    </span>
+                    <span class="shrink-0 px-1.5 py-0.5 rounded bg-emerald-50/70 text-emerald-700 text-[9px] font-semibold leading-none">
+                      Cls ${item.closed}
+                    </span>
+                    <span class="shrink-0 px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 text-[9px] font-semibold leading-none">
+                      Opn ${item.open}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      };
+
+      const renderResolverRows = () => {
+        if (topResolvers.length === 0) {
+          return `<div class="rounded-xl border border-dashed border-slate-200 p-4 text-center text-[11px] text-slate-400">Belum ada data kolom <b>Assigned_To</b>.</div>`;
+        }
+        return topResolvers.map((item, idx) => {
+          const isSelected = activeFilters.assignedTo === item.name;
+          const avgStar = item.ratedCount > 0 ? (item.totalStars / item.ratedCount).toFixed(1) : '0.0';
+          const actionable = item.closed + item.open;
+          const closeRate = actionable > 0 ? Math.round((item.closed / actionable) * 100) : (item.positive > 0 ? 100 : 0);
+          return `
+            <div data-filter-key="assignedTo" data-filter-val="${escapeHtml(item.name)}" onclick="toggleQuickFilter(this.dataset.filterKey, this.dataset.filterVal)" class="w-full min-w-0 overflow-hidden cursor-pointer rounded-xl border px-2 py-1.5 transition hover:border-emerald-400 active:scale-[0.99] ${getRankRowHighlight(idx, isSelected)}">
+              <div class="flex items-start gap-2 w-full min-w-0">
+                <div class="pt-0.5 shrink-0">${renderRankBadge(idx)}</div>
+                <div class="min-w-0 flex-1 overflow-hidden">
+                  <div class="flex items-center justify-between gap-1.5 min-w-0">
+                    <p class="min-w-0 flex-1 text-[11px] font-bold text-slate-900 truncate leading-tight" title="${escapeHtml(item.primaryLabel)}">${escapeHtml(item.primaryLabel)}</p>
+                    <span class="shrink-0 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-amber-500 text-white font-mono text-[9px] font-bold leading-none">
+                      ★ ${item.totalStars}
+                    </span>
+                  </div>
+                  ${item.company ? `<p class="text-[9.5px] font-medium text-slate-500 truncate leading-tight mt-0.5" title="${escapeHtml(item.company)}">${escapeHtml(item.company)}</p>` : ''}
+                  <div class="meta-hscroll mt-1">
+                    <span class="shrink-0 px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[9px] font-bold leading-none">
+                      Avg ${avgStar}/5
+                    </span>
+                    <span class="shrink-0 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[9px] font-semibold leading-none">
+                      Cls ${item.closed}
+                    </span>
+                    <span class="shrink-0 px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 text-[9px] font-semibold leading-none">
+                      Opn ${item.open}
+                    </span>
+                    <span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[9px] font-semibold leading-none">
+                      ${closeRate}%
+                    </span>
+                    <span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-semibold leading-none">
+                      ${item.total} Tugas
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      };
+
+      container.innerHTML = `
+        <!-- Slide 1: Top 10 Observer -->
+        <div class="leaderboard-slide overflow-hidden rounded-2xl bg-slate-50/90 border border-slate-200/90 p-2.5 flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-200/80">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+              </span>
+              <h3 class="font-poppins font-bold text-[12px] text-slate-900 truncate">Top 10 Observer</h3>
+            </div>
+            <span class="px-1.5 py-0.5 rounded-full bg-white border border-slate-200 text-[10px] font-mono font-bold text-slate-600 shrink-0">${topObservers.length}</span>
+          </div>
+          <div class="space-y-1.5 w-full min-w-0">
+            ${renderObserverRows()}
+          </div>
+        </div>
+
+        <!-- Slide 2: Top 10 Resolver -->
+        <div class="leaderboard-slide overflow-hidden rounded-2xl bg-slate-50/90 border border-slate-200/90 p-2.5 flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-200/80">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                <i data-lucide="award" class="w-3.5 h-3.5"></i>
+              </span>
+              <h3 class="font-poppins font-bold text-[12px] text-slate-900 truncate">Top 10 Resolver</h3>
+            </div>
+            <span class="px-1.5 py-0.5 rounded-full bg-white border border-slate-200 text-[10px] font-mono font-bold text-slate-600 shrink-0">${topResolvers.length}</span>
+          </div>
+          <div class="space-y-1.5 w-full min-w-0">
+            ${renderResolverRows()}
+          </div>
+        </div>
+      `;
+
+      container.onscroll = () => {
+        updateLeaderboardTabUI(container.scrollLeft > container.clientWidth * 0.45 ? 1 : 0);
+      };
+    }
+
+    // ========================================================================
+    // 6. CETAK PDF (FORCE RENDER SEMUA LAZY CHARTS SEBELUM PRINT)
+    // ========================================================================
+    function exportDashboardPDF() {
+      renderAllLazyCompanyCharts();
+
+      const nowStr = new Date().toLocaleString('id-ID', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+      document.getElementById('printTimestamp').textContent = `Dicetak: ${nowStr}`;
+
+      const activeEntries = Object.entries(activeFilters).filter(([, v]) => Boolean(v));
+      document.getElementById('printFilterNote').textContent = activeEntries.length
+        ? 'Filter: ' + activeEntries.map(([k, v]) => `${k}=${v}`).join(' | ')
+        : 'Filter: Semua Data';
+
+      showToast('Cetak PDF', 'Menyiapkan tampilan laporan HSE...', 'info');
+      setTimeout(() => {
+        window.print();
+      }, 320);
+    }
+
+    // ========================================================================
+    // 7. INISIALISASI APLIKASI & LISTENER ADAPTIVE POLLING
+    // ========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+
+      loadFromCache();
+      syncFromServer(false);
+      startAdaptivePolling();
+
+      // Pantau aktivitas pengguna untuk Adaptive Polling (#1)
+      ['touchstart', 'pointerdown', 'scroll', 'keydown', 'click'].forEach(evt => {
+        window.addEventListener(evt, registerUserActivity, { passive: true });
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          registerUserActivity();
+          if (!isSyncing) syncFromServer(false);
+        }
+      });
+
+      window.addEventListener('beforeprint', () => {
+        renderAllLazyCompanyCharts();
+      });
+    });
+  </script>
+</body>
+</html>

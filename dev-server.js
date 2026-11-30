@@ -37,8 +37,8 @@ const server = http.createServer(async (req, res) => {
     const parsedUrl = new URL(req.url, `http://localhost:${PORT}`);
     const pathname = parsedUrl.pathname;
 
-    // Route /api/gateway, /api/data, or /.netlify/functions/gateway
-    if (pathname === '/api/gateway' || pathname === '/api/data' || pathname === '/.netlify/functions/gateway') {
+    // Route /api/gateway, /api/data, /api/tracker, or /.netlify/functions/gateway
+    if (pathname === '/api/gateway' || pathname === '/api/data' || pathname === '/api/tracker' || pathname === '/.netlify/functions/gateway') {
         const chunks = [];
         req.on('data', chunk => chunks.push(chunk));
         req.on('end', async () => {
@@ -47,6 +47,9 @@ const server = http.createServer(async (req, res) => {
             parsedUrl.searchParams.forEach((v, k) => {
                 queryStringParameters[k] = v;
             });
+            if (pathname === '/api/tracker') {
+                queryStringParameters.__target = 'tracker';
+            }
 
             try {
                 delete require.cache[gatewayPath];

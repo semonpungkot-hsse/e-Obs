@@ -51,7 +51,7 @@ e.Obs/
 1. **Stale-While-Revalidate (SWR) & Offline Outbox via IndexedDB (`obsDB` v2)**:
    - `bootstrapAppEarly()` berjalan di `DOMContentLoaded` bersamaan dengan animasi `#splashScreen`: merender data dari `eobs_swr_db` (< 20 ms) dan melakukan *pre-warm* GAS/Netlify Edge Cache di latar belakang (`window.__splashDataReady`).
    - Store `outbox` menyimpan transaksi `newReport` dan `updateReport` yang gagal kirim saat offline, lalu otomatis melakukan replay (`flushOfflineOutbox()`) saat sinyal kembali (`online` event).
-   - Dilengkapi fitur native mobile: **Bottom Navigation Bar** (`All Obs` | `+` | `My Sub`), **Install PWA (`#btnInstallPwa`)**, **Pull-to-Refresh**, **Haptic Feedback**, dan **Offline Banner**.
+   - Dilengkapi fitur native mobile: **Bottom Navigation Bar** (`All Obs` | `+` | `Tracker`), **Live Analytics Tracker** (`public/tracker.html` via `/api/tracker` dengan *deferred background preload* setelah `index.html` siap), **Install PWA (`#btnInstallPwa`)**, **Pull-to-Refresh**, **Haptic Feedback**, dan **Offline Banner**.
 2. **Delta Sync (`?etag=...` / `?since=...`)**:
    - `code.js` menyimpan versi data (`FEED_VERSION`, `FEED_LAST_UPDATED`) di `PropertiesService`.
    - Jika `etag` client sama dengan server, GAS membalas `{"status": "not_modified"}` (< 1 KB) tanpa membuka Spreadsheet.

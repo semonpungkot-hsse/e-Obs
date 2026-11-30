@@ -14,6 +14,12 @@
   status = 200
   force = true
 
+[[redirects]]
+  from = "/api/tracker"
+  to = "/.netlify/functions/gateway?__target=tracker"
+  status = 200
+  force = true
+
 [[headers]]
   for = "/sw.js"
   [headers.values]

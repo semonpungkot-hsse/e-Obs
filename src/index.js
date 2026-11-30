@@ -257,6 +257,13 @@ async function handleApiGateway(request, env, ctx) {
 export default {
     async fetch(request, env, ctx) {
         const url = new URL(request.url);
+        if (url.pathname === '/api/tracker') {
+            const trackerUrl = String(env.TRACKER_GAS_URL || env.GAS_PRIMARY_URL || '').trim();
+            if (!trackerUrl) {
+                return jsonResponse({ status: 'Error', message: 'TRACKER_GAS_URL belum dikonfigurasi.' }, 500);
+            }
+            return handleApiGateway(request, { ...env, GAS_PRIMARY_URL: trackerUrl, GAS_NODES: trackerUrl }, ctx);
+        }
         if (url.pathname === '/api/gateway' || url.pathname === '/api/data') {
             return handleApiGateway(request, env, ctx);
         }

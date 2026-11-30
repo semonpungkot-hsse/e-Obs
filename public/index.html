@@ -736,10 +736,15 @@
                 </div>
             </main>
 
-            <!-- BOTTOM NAVIGATION BAR (All Obs | + New | My Sub) -->
+            <!-- TRACKER VIEW (Lazy-loaded & Preloaded in background after index ready) -->
+            <div id="trackerView" class="hidden flex-1 overflow-hidden relative bg-slate-100 z-20">
+                <iframe id="trackerFrame" title="e.Obs Live Tracker" class="w-full h-full border-0"></iframe>
+            </div>
+
+            <!-- BOTTOM NAVIGATION BAR (All Obs | + New | Tracker) -->
             <nav aria-label="Primary Navigation"
                 class="bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-6 py-2 flex items-center justify-between shrink-0 z-40 shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
-                <button type="button" id="navBottomAll" onclick="hapticTap(10); setScopeFilter('all')"
+                <button type="button" id="navBottomAll" onclick="hapticTap(10); closeTrackerView(); setScopeFilter('all')"
                     class="flex-1 flex flex-col items-center justify-center gap-0.5 py-1 text-slate-500 hover:text-emerald-600 active:scale-95 transition-all cursor-pointer">
                     <i data-lucide="globe" class="w-5 h-5 pointer-events-none"></i>
                     <span class="text-[10px] font-bold tracking-wider uppercase pointer-events-none">All Obs</span>
@@ -753,10 +758,10 @@
                     </button>
                 </div>
 
-                <button type="button" id="navBottomSub" onclick="hapticTap(10); setScopeFilter('submission')"
+                <button type="button" id="navBottomTracker" onclick="hapticTap(10); openTrackerView()"
                     class="flex-1 flex flex-col items-center justify-center gap-0.5 py-1 text-slate-500 hover:text-emerald-600 active:scale-95 transition-all cursor-pointer">
-                    <i data-lucide="file-check-2" class="w-5 h-5 pointer-events-none"></i>
-                    <span class="text-[10px] font-bold tracking-wider uppercase pointer-events-none">My Sub</span>
+                    <i data-lucide="bar-chart-3" class="w-5 h-5 pointer-events-none"></i>
+                    <span class="text-[10px] font-bold tracking-wider uppercase pointer-events-none">Tracker</span>
                 </button>
             </nav>
         </div>
@@ -2146,6 +2151,7 @@
                     localStorage.removeItem('hse_user');
                     document.getElementById('loginScreen').classList.remove('hidden');
                     fetchMasterSettings(true);
+                scheduleTrackerBackgroundPreload();
                     // Pre-warm GAS & Netlify Edge Cache di background sebelum user login
                     fetchWithTimeout(`${SCRIPT_URL}?action=getFeed&fields=summary&limit=50`, { method: 'GET' }, 15000)
                         .finally(() => { window.__splashDataReady = true; });
@@ -2153,6 +2159,7 @@
             } else {
                 document.getElementById('loginScreen').classList.remove('hidden');
                 fetchMasterSettings(true);
+                scheduleTrackerBackgroundPreload();
                 // Pre-warm GAS & Netlify Edge Cache di background selama splash screen berjalan
                 fetchWithTimeout(`${SCRIPT_URL}?action=getFeed&fields=summary&limit=50`, { method: 'GET' }, 15000)
                     .finally(() => { window.__splashDataReady = true; });
@@ -2167,6 +2174,7 @@
                 if (document.visibilityState === "visible" && activeUser) {
                     fetchFeed(true, false, true);
                     fetchMasterSettings(true);
+                scheduleTrackerBackgroundPreload();
                 }
             });
         };
@@ -2287,6 +2295,7 @@
                 });
 
                 fetchMasterSettings(true);
+                scheduleTrackerBackgroundPreload();
 
                 if (syncInterval) clearInterval(syncInterval);
                 syncInterval = setInterval(() => {
@@ -2462,14 +2471,15 @@
             });
 
             const navAll = document.getElementById('navBottomAll');
-            const navSub = document.getElementById('navBottomSub');
+            const navTracker = document.getElementById('navBottomTracker');
+            const isTrackerOpen = document.getElementById('trackerView') && !document.getElementById('trackerView').classList.contains('hidden');
             if (navAll) {
-                navAll.className = currentScope === 'all'
+                navAll.className = (!isTrackerOpen && currentScope === 'all')
                     ? 'flex-1 flex flex-col items-center justify-center gap-0.5 py-1 text-emerald-600 active:scale-95 transition-all cursor-pointer'
                     : 'flex-1 flex flex-col items-center justify-center gap-0.5 py-1 text-slate-500 hover:text-emerald-600 active:scale-95 transition-all cursor-pointer';
             }
-            if (navSub) {
-                navSub.className = currentScope === 'submission'
+            if (navTracker) {
+                navTracker.className = isTrackerOpen
                     ? 'flex-1 flex flex-col items-center justify-center gap-0.5 py-1 text-emerald-600 active:scale-95 transition-all cursor-pointer'
                     : 'flex-1 flex flex-col items-center justify-center gap-0.5 py-1 text-slate-500 hover:text-emerald-600 active:scale-95 transition-all cursor-pointer';
             }
@@ -2850,6 +2860,7 @@
                 document.getElementById('dueDate').valueAsDate = new Date();
                 handleFindingTypeChange();
                 fetchMasterSettings(true);
+                scheduleTrackerBackgroundPreload();
             }
 
             modal.classList.remove('hidden', 'slide-down');
@@ -3432,6 +3443,7 @@
 
             if (isUserInitiated) {
                 fetchMasterSettings(true);
+                scheduleTrackerBackgroundPreload();
             }
 
             const queryParts = ['action=getFeed', 'fields=summary', 'limit=50'];
@@ -5027,6 +5039,62 @@
             updateOnlineStatusUI();
             initPullToRefresh();
             if (navigator.onLine) flushOfflineOutbox();
+            scheduleTrackerBackgroundPreload();
+        }
+
+        let trackerPreloaded = false;
+        function scheduleTrackerBackgroundPreload() {
+            if (trackerPreloaded) return;
+            const runPreload = () => {
+                if (trackerPreloaded || !activeUser || !navigator.onLine) return;
+                trackerPreloaded = true;
+                // Warm up tracker.html dan data /api/tracker di latar belakang setelah index siap
+                fetch('/tracker.html', { priority: 'low' }).catch(() => {});
+                fetch('/api/tracker?action=list', { priority: 'low' })
+                    .then(r => r.ok ? r.json() : null)
+                    .then(json => {
+                        if (json && json.ok !== false && Array.isArray(json.data) && json.data.length > 0) {
+                            try {
+                                localStorage.setItem('eobs_live_dashboard_cache_v6', JSON.stringify(json.data));
+                            } catch (e) {}
+                        }
+                    })
+                    .catch(() => {});
+            };
+
+            setTimeout(() => {
+                if ('requestIdleCallback' in window) {
+                    requestIdleCallback(runPreload, { timeout: 4000 });
+                } else {
+                    runPreload();
+                }
+            }, 2500);
+        }
+
+        function openTrackerView() {
+            closeScopeDropdown();
+            const feedView = document.getElementById('feedView');
+            const trackerView = document.getElementById('trackerView');
+            const frame = document.getElementById('trackerFrame');
+            if (!feedView || !trackerView || !frame) return;
+
+            feedView.classList.add('hidden');
+            trackerView.classList.remove('hidden');
+            if (!frame.getAttribute('src')) {
+                frame.setAttribute('src', '/tracker.html');
+            }
+            updateScopeDropdownUI();
+        }
+
+        function closeTrackerView() {
+            const feedView = document.getElementById('feedView');
+            const trackerView = document.getElementById('trackerView');
+            if (!feedView || !trackerView) return;
+            if (!trackerView.classList.contains('hidden')) {
+                trackerView.classList.add('hidden');
+                feedView.classList.remove('hidden');
+                updateScopeDropdownUI();
+            }
         }
     </script>
 </body>
