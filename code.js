@@ -9,6 +9,8 @@ const SPREADSHEET_ID = '1A0nlV3nnCCvVvpoGt1d9xp8-nAhruOinJqTeDsPs5tE';
 const READ_REPLICA_SPREADSHEET_ID = '';
 const FOLDER_ID = '1QJDFA64NmP9rHcS0FeDjjClnxkLhoOtx';
 const SCRIPT_NAME = 'HSE Observations App';
+// Nomor WhatsApp Support & Konsultasi (format internasional tanpa '+', mis. 6281266341595)
+const SUPPORT_WHATSAPP_NUMBER = '6281266341595';
 const FEED_CACHE_CHUNK_SIZE = 90000; // < 100 KB limit per CacheService key
 const FEED_CACHE_TTL_SEC = 21600;    // 6 jam
 
@@ -326,7 +328,8 @@ function getMasterSettings() {
       'Mobile Equipment', 'PPE', 'Slip, Trip, and Fall', 'Traffic Management',
       'WAH-Scaffolding/Temporary Work', 'Working at Height', 'Others'
     ],
-    severities: ['Minor', 'Major', 'Serious', 'Positive Observation']
+    severities: ['Minor', 'Major', 'Serious', 'Positive Observation'],
+    supportWhatsapp: SUPPORT_WHATSAPP_NUMBER
   };
 
   if (!sheet) {
@@ -380,7 +383,8 @@ function getMasterSettings() {
     locations: res.locations.length > 0 ? res.locations : defaultSettings.locations,
     findingTypes: res.findingTypes.length > 0 ? res.findingTypes : defaultSettings.findingTypes,
     hazardTypes: res.hazardTypes.length > 0 ? res.hazardTypes : defaultSettings.hazardTypes,
-    severities: res.severities.length > 0 ? res.severities : defaultSettings.severities
+    severities: res.severities.length > 0 ? res.severities : defaultSettings.severities,
+    supportWhatsapp: SUPPORT_WHATSAPP_NUMBER
   };
   try {
     cache.put('SETTINGS_CACHE', JSON.stringify(resultSettings), 600);
