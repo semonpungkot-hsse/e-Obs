@@ -3,9 +3,10 @@ const fs = require('fs');
 const path = require('path');
 const { URL } = require('url');
 
-// Load .env manually (zero external dependencies)
+// Load .env manually (zero external dependencies) and always refresh from disk
 const envPath = path.join(__dirname, '.env');
-if (fs.existsSync(envPath)) {
+function loadEnvFile() {
+    if (!fs.existsSync(envPath)) return;
     fs.readFileSync(envPath, 'utf8').split(/\r?\n/).forEach(line => {
         const trimmed = line.trim();
         if (!trimmed || trimmed.startsWith('#')) return;
@@ -18,6 +19,7 @@ if (fs.existsSync(envPath)) {
         }
     });
 }
+loadEnvFile();
 
 const gatewayPath = require.resolve('./netlify/functions/gateway.js');
 const PORT = process.env.PORT || 8888;
@@ -52,6 +54,7 @@ const server = http.createServer(async (req, res) => {
             }
 
             try {
+                loadEnvFile();
                 delete require.cache[gatewayPath];
                 const gateway = require(gatewayPath);
                 const result = await gateway.handler({
