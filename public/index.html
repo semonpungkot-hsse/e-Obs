@@ -47,9 +47,53 @@
                 '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
             }[tag]));
         }
+
+        // Pemblokir Netlify Drawer / Badge tingkat <head> sebelum body dirender
+        (function () {
+            const killNetlify = () => {
+                const selectors = [
+                    'iframe[src*="netlify"]',
+                    '[id*="netlify"]',
+                    '[class*="netlify"]',
+                    '[data-netlify-deploy-preview]'
+                ];
+                document.querySelectorAll(selectors.join(',')).forEach(el => el.remove());
+
+                [document.documentElement, document.body].forEach(root => {
+                    if (!root) return;
+                    Array.from(root.children).forEach(el => {
+                        if (
+                            (el.innerText && el.innerText.includes('Powered by Netlify')) ||
+                            (el.shadowRoot && el.shadowRoot.innerHTML.includes('netlify'))
+                        ) {
+                            el.remove();
+                        }
+                    });
+                });
+            };
+
+            const netlifyKiller = new MutationObserver(killNetlify);
+            netlifyKiller.observe(document.documentElement, { childList: true, subtree: true });
+            window.addEventListener('DOMContentLoaded', killNetlify);
+            window.addEventListener('load', killNetlify);
+        })();
     </script>
 
     <style>
+        iframe[src*="netlify"],
+        [id*="netlify"],
+        [class*="netlify"],
+        [data-netlify-deploy-preview] {
+            display: none !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
+        }
+
+        .bottom-nav-bar {
+            position: relative;
+            z-index: 2147483647 !important;
+            background-color: #ffffff !important;
+        }
         body {
             font-family: 'Inter', sans-serif;
             background-color: #e2e8f0;
@@ -743,7 +787,7 @@
 
             <!-- BOTTOM NAVIGATION BAR (All Obs | + New | Tracker) -->
             <nav aria-label="Primary Navigation"
-                class="bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-6 py-2 flex items-center justify-between shrink-0 z-40 shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
+                class="bottom-nav-bar border-t border-slate-200/90 px-6 py-2 flex items-center justify-between shrink-0 shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
                 <button type="button" id="navBottomAll" onclick="hapticTap(10); closeTrackerView(); setScopeFilter('all')"
                     class="flex-1 flex flex-col items-center justify-center gap-0.5 py-1 text-slate-500 hover:text-emerald-600 active:scale-95 transition-all cursor-pointer">
                     <i data-lucide="globe" class="w-5 h-5 pointer-events-none"></i>
