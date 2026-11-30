@@ -48,54 +48,40 @@
             }[tag]));
         }
 
-        // Pemblokir Netlify Drawer / Badge tingkat <head> (aman, tanpa reflow & tidak mengganggu app-container)
+        // Pemblokir Netlify Drawer / Badge tingkat <head> (hapus semua elemen asing di luar .app-container)
         (function () {
-            const isNetlifyNode = (el) => {
+            const isForeignBodyChild = (el) => {
                 if (!el || el.nodeType !== 1) return false;
                 const tag = el.tagName;
-                if (tag === 'HTML' || tag === 'HEAD' || tag === 'BODY' || tag === 'STYLE' || tag === 'SCRIPT' || tag === 'LINK') return false;
+                if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'LINK') return false;
                 if (el.classList && el.classList.contains('app-container')) return false;
-                const id = String(el.id || '').toLowerCase();
-                const cls = String(el.className || '').toLowerCase();
-                const src = String(el.getAttribute ? (el.getAttribute('src') || '') : '').toLowerCase();
-                if (id.includes('netlify') || cls.includes('netlify') || src.includes('netlify') || el.hasAttribute('data-netlify-deploy-preview')) {
-                    return true;
-                }
-                if (el.shadowRoot && el.shadowRoot.innerHTML && el.shadowRoot.innerHTML.toLowerCase().includes('netlify')) {
-                    return true;
-                }
-                return false;
+                return true;
             };
 
             const killNetlify = () => {
-                const selectors = [
-                    'iframe[src*="netlify"]',
-                    '[id*="netlify"]',
-                    '[class*="netlify"]',
-                    '[data-netlify-deploy-preview]'
-                ];
-                document.querySelectorAll(selectors.join(',')).forEach(el => {
-                    if (!el.closest || !el.closest('.app-container')) el.remove();
-                });
-
                 if (document.body) {
                     Array.from(document.body.children).forEach(el => {
-                        if (isNetlifyNode(el) || (el.tagName !== 'SCRIPT' && !el.classList.contains('app-container') && el.textContent && el.textContent.includes('Powered by Netlify'))) {
-                            el.remove();
-                        }
+                        if (isForeignBodyChild(el)) el.remove();
                     });
                 }
+                Array.from(document.documentElement.children).forEach(el => {
+                    if (el.tagName !== 'HEAD' && el.tagName !== 'BODY') el.remove();
+                });
             };
 
-            const netlifyKiller = new MutationObserver((mutations) => {
-                for (const m of mutations) {
-                    for (const node of m.addedNodes) {
-                        if (isNetlifyNode(node)) node.remove();
-                    }
+            const netlifyKiller = new MutationObserver(killNetlify);
+            netlifyKiller.observe(document.documentElement, { childList: true, subtree: false });
+            window.addEventListener('DOMContentLoaded', () => {
+                killNetlify();
+                if (document.body) {
+                    new MutationObserver(killNetlify).observe(document.body, { childList: true });
                 }
+                let ticks = 0;
+                const timer = setInterval(() => {
+                    killNetlify();
+                    if (++ticks >= 20) clearInterval(timer);
+                }, 250);
             });
-            netlifyKiller.observe(document.documentElement, { childList: true, subtree: true });
-            window.addEventListener('DOMContentLoaded', killNetlify);
             window.addEventListener('load', killNetlify);
         })();
     </script>
