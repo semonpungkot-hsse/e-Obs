@@ -82,7 +82,8 @@ Dokumen ini adalah **pedoman wajib bagi AI Assistant** saat membaca, memodifikas
 
 ### F. `GET /api/tracker` (Live Analytics Tracker)
 - Diteruskan oleh `src/index.js` (Cloudflare) dan `netlify/functions/gateway.js` (Netlify) ke `TRACKER_GAS_URL` (otomatis fallback ke `GAS_PRIMARY_URL` jika `TRACKER_GAS_URL` kosong).
-- Digunakan oleh `public/tracker.html` (`?action=list`) dan background preloader (`scheduleTrackerBackgroundPreload()`).
+- Backend GAS Tracker didokumentasikan di `tracker.js` (`?action=list`, mengembalikan `{ ok: true, data: [...] }`).
+- Digunakan oleh `public/tracker.html` dan background preloader (`scheduleTrackerBackgroundPreload()`).
 
 ---
 

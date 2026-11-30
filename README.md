@@ -46,7 +46,8 @@ e.Obs/
 ├── manifest.webmanifest              # Web App Manifest untuk Install PWA di Android & iOS
 ├── icons/                            # Ikon PWA (icon.svg, icon-192.png, icon-512.png, apple-touch-icon.png)
 ├── sw.js                             # Service Worker (App Shell, Manifest, Icons & CDN Caching)
-├── code.js                           # Google Apps Script Backend (API, CacheService Chunking, Settings Cache)
+├── code.js                           # Google Apps Script Backend Utama (API, CacheService Chunking, Settings Cache)
+├── tracker.js                        # Google Apps Script Backend untuk Tracker Live Analytics (?action=list)
 ├── appsscript.json                   # Konfigurasi Manifest Apps Script (TimeZone Asia/Makassar)
 ├── netlify.toml                      # Konfigurasi Redirect /api/* & Cache Headers
 ├── netlify/
