@@ -54,7 +54,8 @@ e.Obs/
    - Dilengkapi fitur native mobile: **Bottom Navigation Bar** (`All Obs` | `+` | `Tracker`), **Live Analytics Tracker** (`public/tracker.html` via `/api/tracker` + `tracker.js` dengan header tunggal, KPI `Negative` = `UA + UC`, dan *deferred background preload* setelah `index.html` siap), **Install PWA (`#btnInstallPwa`)**, **Pull-to-Refresh**, **Haptic Feedback**, dan **Offline Banner**.
    - Tombol **Support WhatsApp** di kanan atas `#loginScreen` dikontrol terpusat dari `SUPPORT_WHATSAPP_NUMBER` di `code.js` (dikirim via `getSettings`).
    - Perhitungan **Project Week** terpusat dari `PROJECT_START_DATE = '2026-05-04'` di `code.js` (Week 1 dimulai pada tanggal tersebut dan berlanjut kontinu).
-   - Seluruh modal aksi (`Take Action`, `Reopen`, `Confirm & Rate`, `Submit`) dilengkapi `env(safe-area-inset-bottom)` dan z-index di atas `.bottom-nav-bar` (`z-40`) agar aman di mode Installed PWA.
+   - Seluruh modal aksi (`Take Action`, `Reopen`, `Confirm & Rate`, `Submit`) dilengkapi `env(safe-area-inset-bottom)`, `apple-mobile-web-app-status-bar-style="default"`, dan z-index di atas `.bottom-nav-bar` (`z-40`) agar aman di mode Installed PWA.
+   - Pemblokir badge/Shadow DOM Netlify tingkat `<head>` aktif di `public/index.html` dan `public/tracker.html` untuk menjaga tampilan bersih tanpa menutupi navigasi bawah.
 2. **Delta Sync (`?etag=...` / `?since=...`)**:
    - `code.js` menyimpan versi data (`FEED_VERSION`, `FEED_LAST_UPDATED`) di `PropertiesService`.
    - Jika `etag` client sama dengan server, GAS membalas `{"status": "not_modified"}` (< 1 KB) tanpa membuka Spreadsheet.
