@@ -114,6 +114,24 @@
             position: relative;
             z-index: 40;
             background-color: #ffffff !important;
+            padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+        }
+
+        /* PWA Standalone Safe-Area Clearance untuk seluruh modal & footer aksi */
+        #dtlActionFooter {
+            padding-bottom: max(1.25rem, env(safe-area-inset-bottom)) !important;
+        }
+        #formScrollContainer {
+            padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)) !important;
+        }
+        #actionModalContent {
+            padding-bottom: max(2rem, env(safe-area-inset-bottom)) !important;
+        }
+        #advancedFilterContent {
+            padding-bottom: max(1.25rem, env(safe-area-inset-bottom)) !important;
+        }
+        .modal-scroll-area {
+            padding-bottom: calc(8rem + env(safe-area-inset-bottom)) !important;
         }
         body {
             font-family: 'Inter', sans-serif;
