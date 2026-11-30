@@ -25,12 +25,12 @@
   <script>
     // Pemblokir Netlify Drawer / Badge tingkat <head> untuk halaman Tracker
     (function () {
-      const ALLOWED_IDS = new Set(['toastContainer', 'filterModal']);
+      const ALLOWED_IDS = new Set(['toastContainer', 'advancedFilterModal']);
       const isForeignBodyChild = (el) => {
         if (!el || el.nodeType !== 1) return false;
         const tag = el.tagName;
         if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'LINK') return false;
-        if (el.classList && el.classList.contains('app-shell')) return false;
+        if (el.classList && el.classList.contains('app-container')) return false;
         if (el.id && ALLOWED_IDS.has(el.id)) return false;
         return true;
       };
