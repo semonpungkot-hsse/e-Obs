@@ -11,6 +11,26 @@ const FOLDER_ID = '1QJDFA64NmP9rHcS0FeDjjClnxkLhoOtx';
 const SCRIPT_NAME = 'HSE Observations App';
 // Nomor WhatsApp Support & Konsultasi (format internasional tanpa '+', mis. 6281266341595)
 const SUPPORT_WHATSAPP_NUMBER = '6281266341595';
+// Konfigurasi Project Week (Week dihitung kontinu mulai dari PROJECT_START_WEEK sejak PROJECT_START_DATE)
+// Kosongkan PROJECT_START_DATE = '' jika ingin kembali ke ISO Week kalender standar (1-52).
+const PROJECT_START_DATE = '2026-11-23';
+const PROJECT_START_WEEK = 48;
+
+function computeProjectWeekServer(dateObj) {
+  const validDate = (dateObj instanceof Date && !isNaN(dateObj.getTime())) ? dateObj : new Date();
+  if (PROJECT_START_DATE) {
+    const m = String(PROJECT_START_DATE).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) {
+      const tz = Session.getScriptTimeZone();
+      const localYmd = Utilities.formatDate(validDate, tz, "yyyy-MM-dd").split('-');
+      const obsUtc = Date.UTC(Number(localYmd[0]), Number(localYmd[1]) - 1, Number(localYmd[2]));
+      const startUtc = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      const diffDays = Math.floor((obsUtc - startUtc) / 86400000);
+      return Math.max(1, Number(PROJECT_START_WEEK || 1) + Math.floor(diffDays / 7));
+    }
+  }
+  return Number(Utilities.formatDate(validDate, Session.getScriptTimeZone(), "w"));
+}
 const FEED_CACHE_CHUNK_SIZE = 90000; // < 100 KB limit per CacheService key
 const FEED_CACHE_TTL_SEC = 21600;    // 6 jam
 
@@ -329,7 +349,9 @@ function getMasterSettings() {
       'WAH-Scaffolding/Temporary Work', 'Working at Height', 'Others'
     ],
     severities: ['Minor', 'Major', 'Serious', 'Positive Observation'],
-    supportWhatsapp: SUPPORT_WHATSAPP_NUMBER
+    supportWhatsapp: SUPPORT_WHATSAPP_NUMBER,
+    projectStartDate: PROJECT_START_DATE,
+    projectStartWeek: PROJECT_START_WEEK
   };
 
   if (!sheet) {
@@ -384,7 +406,9 @@ function getMasterSettings() {
     findingTypes: res.findingTypes.length > 0 ? res.findingTypes : defaultSettings.findingTypes,
     hazardTypes: res.hazardTypes.length > 0 ? res.hazardTypes : defaultSettings.hazardTypes,
     severities: res.severities.length > 0 ? res.severities : defaultSettings.severities,
-    supportWhatsapp: SUPPORT_WHATSAPP_NUMBER
+    supportWhatsapp: SUPPORT_WHATSAPP_NUMBER,
+    projectStartDate: PROJECT_START_DATE,
+    projectStartWeek: PROJECT_START_WEEK
   };
   try {
     cache.put('SETTINGS_CACHE', JSON.stringify(resultSettings), 600);
@@ -441,7 +465,7 @@ function processSubmission(data) {
   const dateObj = data.date ? new Date(data.date) : new Date();
   const validDate = isNaN(dateObj.getTime()) ? new Date() : dateObj;
   const dateString = Utilities.formatDate(validDate, Session.getScriptTimeZone(), "yyyyMMdd");
-  const isoWeek = data.week ? data.week : Number(Utilities.formatDate(validDate, Session.getScriptTimeZone(), "w"));
+  const isoWeek = computeProjectWeekServer(validDate);
   const randomStr = generateRandomString(6);
   const obsId = `OBS_${dateString}_${randomStr}`;
 
@@ -867,7 +891,7 @@ function editObservationRecord(data) {
 
       const dateObj = data.date ? new Date(data.date) : new Date();
       const validDate = isNaN(dateObj.getTime()) ? new Date() : dateObj;
-      const computedWeek = data.week ? data.week : Number(Utilities.formatDate(validDate, Session.getScriptTimeZone(), "w"));
+      const computedWeek = computeProjectWeekServer(validDate);
 
       const rowValues = allData[i].slice();
       function setRowVal(colName, val) {

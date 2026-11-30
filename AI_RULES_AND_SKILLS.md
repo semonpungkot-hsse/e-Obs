@@ -44,8 +44,9 @@ Dokumen ini adalah **pedoman wajib bagi AI Assistant** saat membaca, memodifikas
 - Mengembalikan record lengkap satu observasi: `{ "status": "Success", "etag": "...", "item": { ... } }`.
 
 ### C. `GET /api/gateway?action=getSettings`
-- Mengembalikan master dropdown dari tab `Master_Settings` beserta nomor WA support terpusat: `{ "status": "Success", "settings": { contractors, locations, findingTypes, hazardTypes, severities, supportWhatsapp } }`.
-- Untuk mengubah nomor WhatsApp Support pada halaman login, cukup ubah `SUPPORT_WHATSAPP_NUMBER` di `code.js` (lalu deploy New version di GAS).
+- Mengembalikan master dropdown dari tab `Master_Settings` beserta konfigurasi terpusat: `{ "status": "Success", "settings": { contractors, locations, findingTypes, hazardTypes, severities, supportWhatsapp, projectStartDate, projectStartWeek } }`.
+- Untuk mengubah nomor WhatsApp Support, cukup ubah `SUPPORT_WHATSAPP_NUMBER` di `code.js`.
+- Untuk mengubah awal minggu proyek (mis. Week 48 mulai `2026-11-23` dan terus berlanjut melewati pergantian tahun), ubah `PROJECT_START_DATE` dan `PROJECT_START_WEEK` di `code.js` (`computeProjectWeekServer()`).
 
 ### D. `POST /api/gateway` (`action: 'aiAssist'`)
 - Ditangani langsung di `netlify/functions/gateway.js` (`handleGroqAiAssist`) tanpa menyentuh GAS.

@@ -1513,7 +1513,9 @@
                 'WAH-Scaffolding/Temporary Work', 'Working at Height', 'Others'
             ],
             severities: ['Minor', 'Major', 'Serious', 'Positive Observation'],
-            supportWhatsapp: '6281266341595'
+            supportWhatsapp: '6281266341595',
+            projectStartDate: '2026-11-23',
+            projectStartWeek: 48
         };
 
         let activeUser = null;
@@ -1860,6 +1862,15 @@
         function getISOWeekNumber(dateStr) {
             const d = dateStr ? new Date(dateStr) : new Date();
             if (isNaN(d.getTime())) return 1;
+            const startStr = (masterSettings && masterSettings.projectStartDate) ? String(masterSettings.projectStartDate).trim() : '';
+            const startWeek = (masterSettings && Number(masterSettings.projectStartWeek)) ? Number(masterSettings.projectStartWeek) : 1;
+            const m = startStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (m) {
+                const obsUtc = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+                const startUtc = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+                const diffDays = Math.floor((obsUtc - startUtc) / 86400000);
+                return Math.max(1, startWeek + Math.floor(diffDays / 7));
+            }
             const target = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
             const dayNum = target.getUTCDay() || 7;
             target.setUTCDate(target.getUTCDate() + 4 - dayNum);
@@ -1894,7 +1905,9 @@
                 findingTypes: (Array.isArray(settingsObj.findingTypes) && settingsObj.findingTypes.length > 0) ? settingsObj.findingTypes : DEFAULT_MASTER_SETTINGS.findingTypes,
                 hazardTypes: (Array.isArray(settingsObj.hazardTypes) && settingsObj.hazardTypes.length > 0) ? settingsObj.hazardTypes : DEFAULT_MASTER_SETTINGS.hazardTypes,
                 severities: (Array.isArray(settingsObj.severities) && settingsObj.severities.length > 0) ? settingsObj.severities : DEFAULT_MASTER_SETTINGS.severities,
-                supportWhatsapp: (settingsObj.supportWhatsapp && String(settingsObj.supportWhatsapp).trim()) ? String(settingsObj.supportWhatsapp).trim() : DEFAULT_MASTER_SETTINGS.supportWhatsapp
+                supportWhatsapp: (settingsObj.supportWhatsapp && String(settingsObj.supportWhatsapp).trim()) ? String(settingsObj.supportWhatsapp).trim() : DEFAULT_MASTER_SETTINGS.supportWhatsapp,
+                projectStartDate: (settingsObj.projectStartDate !== undefined) ? String(settingsObj.projectStartDate).trim() : DEFAULT_MASTER_SETTINGS.projectStartDate,
+                projectStartWeek: (Number(settingsObj.projectStartWeek) > 0) ? Number(settingsObj.projectStartWeek) : DEFAULT_MASTER_SETTINGS.projectStartWeek
             };
 
             const waBtn = document.getElementById('supportWhatsappBtn');
