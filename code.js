@@ -11,10 +11,9 @@ const FOLDER_ID = '1QJDFA64NmP9rHcS0FeDjjClnxkLhoOtx';
 const SCRIPT_NAME = 'HSE Observations App';
 // Nomor WhatsApp Support & Konsultasi (format internasional tanpa '+', mis. 6281266341595)
 const SUPPORT_WHATSAPP_NUMBER = '6281266341595';
-// Konfigurasi Project Week (Week dihitung kontinu mulai dari PROJECT_START_WEEK sejak PROJECT_START_DATE)
-// Kosongkan PROJECT_START_DATE = '' jika ingin kembali ke ISO Week kalender standar (1-52).
-const PROJECT_START_DATE = '2026-11-23';
-const PROJECT_START_WEEK = 48;
+// Konfigurasi Tanggal Mulai Project (Week 1 dimulai pada PROJECT_START_DATE, lalu bertambah tiap 7 hari)
+// Kosongkan PROJECT_START_DATE = '' jika ingin memakai ISO Week kalender standar (1-52).
+const PROJECT_START_DATE = '2026-05-04';
 
 function computeProjectWeekServer(dateObj) {
   const validDate = (dateObj instanceof Date && !isNaN(dateObj.getTime())) ? dateObj : new Date();
@@ -26,7 +25,7 @@ function computeProjectWeekServer(dateObj) {
       const obsUtc = Date.UTC(Number(localYmd[0]), Number(localYmd[1]) - 1, Number(localYmd[2]));
       const startUtc = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
       const diffDays = Math.floor((obsUtc - startUtc) / 86400000);
-      return Math.max(1, Number(PROJECT_START_WEEK || 1) + Math.floor(diffDays / 7));
+      return Math.max(1, Math.floor(diffDays / 7) + 1);
     }
   }
   return Number(Utilities.formatDate(validDate, Session.getScriptTimeZone(), "w"));
@@ -350,8 +349,7 @@ function getMasterSettings() {
     ],
     severities: ['Minor', 'Major', 'Serious', 'Positive Observation'],
     supportWhatsapp: SUPPORT_WHATSAPP_NUMBER,
-    projectStartDate: PROJECT_START_DATE,
-    projectStartWeek: PROJECT_START_WEEK
+    projectStartDate: PROJECT_START_DATE
   };
 
   if (!sheet) {
@@ -407,8 +405,7 @@ function getMasterSettings() {
     hazardTypes: res.hazardTypes.length > 0 ? res.hazardTypes : defaultSettings.hazardTypes,
     severities: res.severities.length > 0 ? res.severities : defaultSettings.severities,
     supportWhatsapp: SUPPORT_WHATSAPP_NUMBER,
-    projectStartDate: PROJECT_START_DATE,
-    projectStartWeek: PROJECT_START_WEEK
+    projectStartDate: PROJECT_START_DATE
   };
   try {
     cache.put('SETTINGS_CACHE', JSON.stringify(resultSettings), 600);
