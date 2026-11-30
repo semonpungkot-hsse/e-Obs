@@ -23,6 +23,54 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 
   <script>
+    // Pemblokir Netlify Drawer / Badge tingkat <head> untuk halaman Tracker
+    (function () {
+      const isNetlifyNode = (el) => {
+        if (!el || el.nodeType !== 1) return false;
+        const tag = el.tagName;
+        if (tag === 'HTML' || tag === 'HEAD' || tag === 'BODY' || tag === 'STYLE' || tag === 'SCRIPT' || tag === 'LINK') return false;
+        const id = String(el.id || '').toLowerCase();
+        const cls = String(el.className || '').toLowerCase();
+        const src = String(el.getAttribute ? (el.getAttribute('src') || '') : '').toLowerCase();
+        if (id.includes('netlify') || cls.includes('netlify') || src.includes('netlify') || el.hasAttribute('data-netlify-deploy-preview')) {
+          return true;
+        }
+        if (el.shadowRoot && el.shadowRoot.innerHTML && el.shadowRoot.innerHTML.toLowerCase().includes('netlify')) {
+          return true;
+        }
+        return false;
+      };
+
+      const killNetlify = () => {
+        const selectors = [
+          'iframe[src*="netlify"]',
+          '[id*="netlify"]',
+          '[class*="netlify"]',
+          '[data-netlify-deploy-preview]'
+        ];
+        document.querySelectorAll(selectors.join(',')).forEach(el => el.remove());
+
+        if (document.body) {
+          Array.from(document.body.children).forEach(el => {
+            if (isNetlifyNode(el) || (el.tagName !== 'SCRIPT' && !el.classList.contains('app-shell') && el.textContent && el.textContent.includes('Powered by Netlify'))) {
+              el.remove();
+            }
+          });
+        }
+      };
+
+      const netlifyKiller = new MutationObserver((mutations) => {
+        for (const m of mutations) {
+          for (const node of m.addedNodes) {
+            if (isNetlifyNode(node)) node.remove();
+          }
+        }
+      });
+      netlifyKiller.observe(document.documentElement, { childList: true, subtree: true });
+      window.addEventListener('DOMContentLoaded', killNetlify);
+      window.addEventListener('load', killNetlify);
+    })();
+
     tailwind.config = {
       theme: {
         extend: {
@@ -36,6 +84,15 @@
   </script>
 
   <style>
+    iframe[src*="netlify"],
+    [id*="netlify"],
+    [class*="netlify"],
+    [data-netlify-deploy-preview] {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+
     * {
       -webkit-tap-highlight-color: transparent;
       box-sizing: border-box;
