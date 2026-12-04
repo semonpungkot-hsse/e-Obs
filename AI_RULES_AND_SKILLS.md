@@ -94,6 +94,11 @@ Dokumen ini adalah **pedoman wajib bagi AI Assistant** saat membaca, memodifikas
 - Diteruskan oleh `src/index.js` (Cloudflare) dan `netlify/functions/gateway.js` (Netlify) ke `TRACKER_GAS_URL` (otomatis fallback ke `GAS_PRIMARY_URL` jika `TRACKER_GAS_URL` kosong).
 - Backend GAS Tracker didokumentasikan di `tracker.js` (`?action=list`, mengembalikan `{ ok: true, data: [...] }`).
 - Digunakan oleh `public/tracker.html` dan background preloader (`scheduleTrackerBackgroundPreload()`).
+- **Aturan Perhitungan KPI Card `OPEN` & `CLOSED` (`public/tracker.html`)**:
+  - Pembagi untuk kedua kartu adalah `totalNegative = openCount + closedCount` (total observasi negatif / UA + UC, **tanpa** `Positive Observation`).
+  - `closeOutRate = totalNegative > 0 ? Math.round((closedCount / totalNegative) * 100) : 0`
+  - `openRate = totalNegative > 0 ? 100 - closeOutRate : 0` (dijamin `openRate + closeOutRate === 100%` bila `totalNegative > 0`, tanpa selisih pembulatan).
+  - Sub-label kartu `OPEN` menampilkan `${openRate}% dari negatif` agar jelas berbeda dari kartu `POSITIVE` (`% dari total`).
 
 ---
 

@@ -527,7 +527,7 @@
             </span>
           </div>
           <div id="kpiOpen" class="font-poppins font-bold text-2xl text-rose-600">0</div>
-          <p id="kpiOpenPct" class="text-[11px] text-rose-600/80 font-medium mt-0.5">0% masih aktif</p>
+          <p id="kpiOpenPct" class="text-[11px] text-rose-600/80 font-medium mt-0.5">0% dari negatif</p>
         </div>
 
         <!-- KPI 3: Closed (Status Closed = Hijau) -->
@@ -691,12 +691,12 @@
         </div>
       </section>
 
-      <!-- Section 5: HSSE Leaderboard (Top 10 Observer & Top 10 Resolver - Horizontal Scroll) -->
+      <!-- Section 5: HSE Leaderboard (Top 10 Observer & Top 10 Resolver - Horizontal Scroll) -->
       <section class="rounded-2xl bg-white border border-slate-200/90 p-3.5 shadow-xs">
         <div class="flex items-center justify-between gap-2 mb-2.5">
           <div class="flex items-center gap-1.5 min-w-0">
             <i data-lucide="trophy" class="w-4 h-4 text-amber-500 shrink-0"></i>
-            <h2 class="font-poppins font-semibold text-[14px] text-slate-900 truncate">HSSE Leaderboard</h2>
+            <h2 class="font-poppins font-semibold text-[14px] text-slate-900 truncate">HSE Leaderboard</h2>
           </div>
           <div class="inline-flex rounded-xl bg-slate-100 p-0.5 shrink-0 no-print">
             <button id="btnLbObserver" type="button" onclick="scrollToLeaderboard(0)"
@@ -1912,14 +1912,16 @@
       });
 
       const pct = (n, denom) => denom > 0 ? Math.round((n / denom) * 100) : 0;
-      const actionableTotal = openCount + closedCount;
+      const totalNegative = openCount + closedCount;
       const negativeTotal = uaCount + ucCount;
+      const closeOutRate = totalNegative > 0 ? pct(closedCount, totalNegative) : 0;
+      const openRate = totalNegative > 0 ? 100 - closeOutRate : 0;
 
       document.getElementById('kpiTotal').textContent = total;
       document.getElementById('kpiOpen').textContent = openCount;
-      document.getElementById('kpiOpenPct').textContent = `${pct(openCount, total)}% masih aktif`;
+      document.getElementById('kpiOpenPct').textContent = `${openRate}% dari negatif`;
       document.getElementById('kpiClosed').textContent = closedCount;
-      document.getElementById('kpiClosedPct').textContent = `${pct(closedCount, actionableTotal)}% close-out rate`;
+      document.getElementById('kpiClosedPct').textContent = `${closeOutRate}% close-out rate`;
       document.getElementById('kpiPositive').textContent = positiveCount;
       document.getElementById('kpiPositivePct').textContent = `${pct(positiveCount, total)}% dari total`;
       document.getElementById('kpiMajor').textContent = negativeTotal;
@@ -2651,7 +2653,7 @@
     }
 
     // ------------------------------------------------------------------------
-    // SECTION 5: HSSE LEADERBOARD (TOP 10 OBSERVER & TOP 10 RESOLVER)
+    // SECTION 5: HSE LEADERBOARD (TOP 10 OBSERVER & TOP 10 RESOLVER)
     // ------------------------------------------------------------------------
     function scrollToLeaderboard(index) {
       const carousel = document.getElementById('leaderboardCarousel');
