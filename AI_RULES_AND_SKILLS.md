@@ -6,8 +6,9 @@ Dokumen ini adalah **pedoman wajib bagi AI Assistant** saat membaca, memodifikas
 
 ## 1. Aturan Keras (Hard Rules)
 
-1. **Jangan pernah menaruh secret/URL backend di `public/index.html` maupun `public/tracker.html`**:
+1. **Jangan pernah menaruh secret/URL backend/ID sensitif di kode yang di-commit ke GitHub**:
    - Dilarang menaruh URL `https://script.google.com/macros/s/.../exec` atau `GROQ_API_KEY` di client-side (`public/index.html`, `public/tracker.html`, `public/sw.js`).
+   - Dilarang meng-commit `SPREADSHEET_ID` atau `FOLDER_ID` asli di `code.js` maupun `tracker.js` — selalu gunakan placeholder (`YOUR_PRIMARY_SPREADSHEET_ID`, `YOUR_DRIVE_FOLDER_ID`, `YOUR_TRACKER_SPREADSHEET_ID`) di repo GitHub dan isi ID asli langsung di editor Google Apps Script.
    - Semua panggilan API observasi wajib melalui `SCRIPT_URL = '/api/gateway'`, dan dashboard Tracker wajib melalui `/api/tracker`.
    - `public/tracker.html` dimuat secara *lazy* di `#trackerView` dan hanya di-preload di latar belakang (`scheduleTrackerBackgroundPreload`) setelah `index.html` selesai dimuat agar tidak memperlambat startup utama.
 2. **Jangan merusak mekanisme Caching, Offline Outbox & Optimistic UI**:

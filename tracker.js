@@ -9,7 +9,8 @@
  */
 
 const CONFIG = {
-    SPREADSHEET_ID: '1IQ_2-VjGk5Pd6Vx69rzYgmu0QB52JbLJk6onIIkFo8k',
+    // Ganti dengan ID Spreadsheet asli hanya di editor GAS, jangan commit ke GitHub
+    SPREADSHEET_ID: 'YOUR_TRACKER_SPREADSHEET_ID',
     SHEET_NAME: 'Data_Observations',
     SHEET_GID: 1008973007,
     TIMEZONE: 'Asia/Dubai',

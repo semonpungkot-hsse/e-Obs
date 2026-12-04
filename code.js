@@ -2,12 +2,12 @@
  * @NotOnlyCurrentDoc
  */
 // ==========================================
-// KONFIGURASI ID
+// KONFIGURASI ID (Ganti dengan ID asli hanya di editor GAS, jangan commit ke GitHub)
 // ==========================================
-const SPREADSHEET_ID = '1A0nlV3nnCCvVvpoGt1d9xp8-nAhruOinJqTeDsPs5tE';
+const SPREADSHEET_ID = 'YOUR_PRIMARY_SPREADSHEET_ID';
 // Opsional: isi dengan ID Spreadsheet Read-Replica (IMPORTRANGE) jika menggunakan node GAS Read-Only terpisah
 const READ_REPLICA_SPREADSHEET_ID = '';
-const FOLDER_ID = '1QJDFA64NmP9rHcS0FeDjjClnxkLhoOtx';
+const FOLDER_ID = 'YOUR_DRIVE_FOLDER_ID';
 const SCRIPT_NAME = 'HSE Observations App';
 // Nomor WhatsApp Support & Konsultasi (format internasional tanpa '+', mis. 6281266341595)
 const SUPPORT_WHATSAPP_NUMBER = '6281266341595';
