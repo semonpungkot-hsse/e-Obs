@@ -47,9 +47,17 @@ function getFeedVersionInfo() {
     const bucket = Math.floor(Date.now() / 30000);
     return { etag: 'rep_' + bucket, lastUpdated: bucket * 30000 };
   }
+  // Hemat kuota PropertiesService (50.000/hari): cek CacheService terlebih dahulu
+  const cache = CacheService.getScriptCache();
+  try {
+    const cachedVer = cache.get('FEED_VERSION_CACHE');
+    if (cachedVer) return JSON.parse(cachedVer);
+  } catch (e) {}
+
   const props = PropertiesService.getScriptProperties();
-  let etag = props.getProperty('FEED_VERSION');
-  let lastUpdated = Number(props.getProperty('FEED_LAST_UPDATED') || '0');
+  const allProps = props.getProperties();
+  let etag = allProps['FEED_VERSION'] || '';
+  let lastUpdated = Number(allProps['FEED_LAST_UPDATED'] || '0');
   if (!etag) {
     lastUpdated = Date.now();
     etag = lastUpdated.toString(36) + '_init';
@@ -58,7 +66,11 @@ function getFeedVersionInfo() {
       FEED_LAST_UPDATED: String(lastUpdated)
     });
   }
-  return { etag: etag, lastUpdated: lastUpdated };
+  const info = { etag: etag, lastUpdated: lastUpdated };
+  try {
+    cache.put('FEED_VERSION_CACHE', JSON.stringify(info), FEED_CACHE_TTL_SEC);
+  } catch (e) {}
+  return info;
 }
 
 function invalidateFeedCache() {
@@ -73,7 +85,7 @@ function invalidateFeedCache() {
   try {
     const cache = CacheService.getScriptCache();
     const metaRaw = cache.get('FEED_CACHE_META');
-    const keysToRemove = ['FEED_CACHE_META', 'SETTINGS_CACHE'];
+    const keysToRemove = ['FEED_CACHE_META', 'SETTINGS_CACHE', 'FEED_VERSION_CACHE'];
     if (metaRaw) {
       const meta = JSON.parse(metaRaw);
       const count = Number(meta.count || 0);
@@ -82,6 +94,7 @@ function invalidateFeedCache() {
       }
     }
     cache.removeAll(keysToRemove);
+    cache.put('FEED_VERSION_CACHE', JSON.stringify({ etag: newEtag, lastUpdated: now }), FEED_CACHE_TTL_SEC);
   } catch (e) {
     console.warn("Cache invalidation warning:", e);
   }
@@ -131,34 +144,65 @@ function doPost(e) {
     }
 
     const request = JSON.parse(e.postData.contents);
-    lock.waitLock(25000);
 
+    // Login tidak perlu menahan ScriptLock agar tidak antre di belakang upload foto
     if (request.action === 'login') {
       return createJsonResponse(handleLogin(request.code, request.deviceId));
     }
 
+    // Upload foto ke Google Drive DI LUAR LockService agar lock hanya ditahan < 500ms
+    const reqData = request.data || {};
+    if (request.action === 'newReport' && reqData.image && String(reqData.image).length > 20) {
+      const dateObj = reqData.date ? new Date(reqData.date) : new Date();
+      const validDate = isNaN(dateObj.getTime()) ? new Date() : dateObj;
+      const dateString = Utilities.formatDate(validDate, Session.getScriptTimeZone(), "yyyyMMdd");
+      const preObsId = `OBS_${dateString}_${generateRandomString(6)}`;
+      const preUrl = processAndSaveImage(reqData.image, reqData.mimeType || "image/jpeg", preObsId);
+      if (String(preUrl).indexOf("ERROR:") === 0) {
+        return createJsonResponse({ status: "Error", message: "Failed to save photo to Google Drive. Check Drive quota/permissions." });
+      }
+      reqData._preObsId = preObsId;
+      reqData._preImageUrl = preUrl;
+    } else if (request.action === 'updateReport' && reqData.closeImage && String(reqData.closeImage).length > 20) {
+      const dateString = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyyMMdd");
+      const preCloseUrl = processAndSaveImage(reqData.closeImage, reqData.mimeType || "image/jpeg", `ACTION_${dateString}_${generateRandomString(6)}`);
+      if (String(preCloseUrl).indexOf("ERROR:") === 0) {
+        return createJsonResponse({ status: "Error", message: "Failed to upload action photo to Google Drive." });
+      }
+      reqData._preCloseImageUrl = preCloseUrl;
+    } else if (request.action === 'editReport' && reqData.image && String(reqData.image).length > 20) {
+      const targetId = String(reqData.observationId || 'EDIT').trim();
+      const preEditUrl = processAndSaveImage(reqData.image, reqData.mimeType || "image/jpeg", `${targetId}_EDIT_${generateRandomString(4)}`);
+      if (String(preEditUrl).indexOf("ERROR:") === 0) {
+        return createJsonResponse({ status: "Error", message: "Failed to upload edited photo to Google Drive." });
+      }
+      reqData._preImageUrl = preEditUrl;
+    }
+
+    lock.waitLock(25000);
+
     if (request.action === 'newReport') {
-      const res = processSubmission(request.data || {});
+      const res = processSubmission(reqData);
       SpreadsheetApp.flush();
       if (res && res.status === 'Success') invalidateFeedCache();
       return createJsonResponse(res);
     } else if (request.action === 'editReport') {
-      const res = editObservationRecord(request.data || {});
+      const res = editObservationRecord(reqData);
       SpreadsheetApp.flush();
       if (res && res.status === 'Success') invalidateFeedCache();
       return createJsonResponse(res);
     } else if (request.action === 'sendReminder') {
-      const res = logReminderAction(request.data || {});
+      const res = logReminderAction(reqData);
       SpreadsheetApp.flush();
       if (res && res.status === 'Success') invalidateFeedCache();
       return createJsonResponse(res);
     } else if (request.action === 'deleteReport') {
-      const res = deleteObservationRecord(request.data || {});
+      const res = deleteObservationRecord(reqData);
       SpreadsheetApp.flush();
       if (res && res.status === 'Success') invalidateFeedCache();
       return createJsonResponse(res);
     } else if (request.action === 'updateReport') {
-      const res = updateObservation(request.data || {});
+      const res = updateObservation(reqData);
       SpreadsheetApp.flush();
       if (res && res.status === 'Success') invalidateFeedCache();
       return createJsonResponse(res);
@@ -464,16 +508,18 @@ function processSubmission(data) {
   const dateString = Utilities.formatDate(validDate, Session.getScriptTimeZone(), "yyyyMMdd");
   const isoWeek = computeProjectWeekServer(validDate);
   const randomStr = generateRandomString(6);
-  const obsId = `OBS_${dateString}_${randomStr}`;
+  const obsId = data._preObsId || `OBS_${dateString}_${randomStr}`;
 
-  let imageUrl = "";
-  if (data.image && String(data.image).length > 20) {
-    imageUrl = processAndSaveImage(data.image, data.mimeType || "image/jpeg", obsId);
-    if (String(imageUrl).indexOf("ERROR:") === 0) {
-      return { status: "Error", message: "Failed to save photo to Google Drive. Check Drive quota/permissions." };
+  let imageUrl = data._preImageUrl || "";
+  if (!imageUrl) {
+    if (data.image && String(data.image).length > 20) {
+      imageUrl = processAndSaveImage(data.image, data.mimeType || "image/jpeg", obsId);
+      if (String(imageUrl).indexOf("ERROR:") === 0) {
+        return { status: "Error", message: "Failed to save photo to Google Drive. Check Drive quota/permissions." };
+      }
+    } else {
+      return { status: "Error", message: "Evidence photo is required." };
     }
-  } else {
-    return { status: "Error", message: "Evidence photo is required." };
   }
 
   const reporterIdentity = `${data.reporterName || 'Unknown'} (${data.reporterJabatan || 'Staff'} - ${data.reporterCompany || 'Contractor'})`;
@@ -595,14 +641,16 @@ function updateObservation(data) {
       }
 
       const rowValues = allData[i].slice();
-      let uploadedEvidenceUrl = "";
-      if (data.closeImage && String(data.closeImage).length > 20 && evidenceCol) {
+      let uploadedEvidenceUrl = data._preCloseImageUrl || "";
+      if (!uploadedEvidenceUrl && data.closeImage && String(data.closeImage).length > 20 && evidenceCol) {
         const dateString = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyyMMdd");
         const randomStr = generateRandomString(6);
         uploadedEvidenceUrl = processAndSaveImage(data.closeImage, data.mimeType || "image/jpeg", `ACTION_${dateString}_${randomStr}`);
         if (String(uploadedEvidenceUrl).indexOf("ERROR:") === 0) {
           return { status: "Error", message: "Failed to upload action photo to Google Drive." };
         }
+      }
+      if (uploadedEvidenceUrl && evidenceCol) {
         rowValues[evidenceCol - 1] = uploadedEvidenceUrl;
       } else if (reqLower === 'open' && evidenceCol) {
         rowValues[evidenceCol - 1] = "";
@@ -645,24 +693,32 @@ function updateObservation(data) {
 // 4. FUNGSI PENDUKUNG (IMAGE & FEED)
 // ==========================================
 function processAndSaveImage(base64Data, mimeType, fileNamePrefix) {
-  try {
-    const folder = DriveApp.getFolderById(FOLDER_ID);
-    const strippedPrefix = String(base64Data).replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
-    const cleanBase64 = strippedPrefix.replace(/\s/g, '');
-    const decodedFile = Utilities.base64Decode(cleanBase64);
-    const blob = Utilities.newBlob(decodedFile, mimeType || "image/jpeg", `${fileNamePrefix}.jpg`);
-    const file = folder.createFile(blob);
-
+  const maxAttempts = 3;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
     try {
-      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-    } catch (shareError) {
-      Logger.log("Sharing error (ignored): " + shareError);
-    }
+      const folder = DriveApp.getFolderById(FOLDER_ID);
+      const strippedPrefix = String(base64Data).replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
+      const cleanBase64 = strippedPrefix.replace(/\s/g, '');
+      const decodedFile = Utilities.base64Decode(cleanBase64);
+      const blob = Utilities.newBlob(decodedFile, mimeType || "image/jpeg", `${fileNamePrefix}.jpg`);
+      const file = folder.createFile(blob);
 
-    return `https://drive.google.com/thumbnail?id=${file.getId()}&sz=w1000`;
-  } catch (e) {
-    console.error("processAndSaveImage Error:", e);
-    return "ERROR: " + e.toString();
+      try {
+        file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      } catch (shareError) {
+        Logger.log("Sharing error (ignored): " + shareError);
+      }
+
+      return `https://drive.google.com/thumbnail?id=${file.getId()}&sz=w1000`;
+    } catch (e) {
+      const msg = String(e || '');
+      if (attempt < maxAttempts - 1 && msg.indexOf('short time') > -1) {
+        Utilities.sleep(1000 * Math.pow(2, attempt));
+        continue;
+      }
+      console.error("processAndSaveImage Error:", e);
+      return "ERROR: " + e.toString();
+    }
   }
 }
 

@@ -14,6 +14,12 @@ Dokumen ini adalah **pedoman wajib bagi AI Assistant** saat membaca, memodifikas
    - Semua operasi tulis di `code.js` (`doPost`) **wajib** memanggil `invalidateFeedCache()` setelah `SpreadsheetApp.flush()` jika `res.status === 'Success'`.
    - `CacheService.getScriptCache()` memiliki batas **100 KB per key**; selalu pertahankan mekanisme chunking (`FEED_CACHE_CHUNK_SIZE = 90000`) dan `SETTINGS_CACHE` (600 detik).
    - Di `index.html`, mutasi lokal wajib memperbarui `allFeedData`, `obsDB` (via `saveFeedToCache` + `enqueueOutbox` saat offline), dan `pendingLocalMutations` dengan mekanisme rollback jika server menolak.
+   - **Consumer GAS Guardrails (Acuan: `Google_Apps_Script_Consumer_Quotas_and_Limits_Reference-v2.md`)**:
+     - Google One / Gemini Pro (5 TB) **hanya** menambah storage Drive, **bukan** kuota Apps Script (tetap batas `@gmail.com`: 30 eksekusi paralel, 50.000 `PropertiesService`/hari, 20.000 `UrlFetchApp`/hari, 100 email/hari, 100 KB/key `CacheService`).
+     - Wajib simpan versi/etag di `CacheService` (`FEED_VERSION_CACHE`) agar `doGet` tidak memboroskan kuota `PropertiesService`.
+     - Upload Drive (`processAndSaveImage`) wajib dieksekusi **di luar** `LockService`, dan `handleLogin()` tidak boleh ditahan oleh `ScriptLock`.
+     - Gunakan chunking `<= 90.000` karakter di `CacheService` baik pada `code.js` maupun `tracker.js`.
+     - Gateway (`src/index.js` & `netlify/functions/gateway.js`) wajib melakukan *failover* otomatis bila menerima pesan kuota resmi Google (`Service invoked too many times`, `too many scripts running simultaneously`, `Exceeded maximum execution time`).
    - Setiap perubahan aset shell/ikon wajib menaikkan versi cache di `sw.js` (`APP_SHELL_CACHE`) agar client PWA mendapat update bersih.
    - **UI/UX Z-Index & PWA Safe-Area**: `.bottom-nav-bar` wajib tetap di `z-index: 40` (selalu di bawah modal `z-[60]`–`z-[95]`), seluruh modal/footer aksi wajib mempertahankan `env(safe-area-inset-bottom)`, dan `apple-mobile-web-app-status-bar-style` wajib `"default"` agar tidak ada tombol yang tertimpa di mode Installed PWA.
    - **Pemblokir Badge Netlify (`<head>`)**: Baik `public/index.html` maupun `public/tracker.html` memakai `MutationObserver` untuk menghapus elemen asing di luar `.app-container` (dan `#toastContainer` / `#advancedFilterModal` di `tracker.html`). Jangan pernah memanggil `.innerText` saat parsing HTML, dan jika menambah container baru langsung di bawah `<body>`, daftarkan ke whitelist atau letakkan di dalam `.app-container`.

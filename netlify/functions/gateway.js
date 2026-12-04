@@ -54,6 +54,14 @@ function isValidJsonPayload(text) {
     return trimmed.startsWith('{') || trimmed.startsWith('[');
 }
 
+function isGasQuotaError(text) {
+    const t = String(text || '');
+    return t.includes('Service invoked too many times') ||
+        t.includes('too many scripts running simultaneously') ||
+        t.includes('Exceeded maximum execution time') ||
+        t.includes('Service using too much computer time');
+}
+
 async function handleGroqAiAssist(payload, corsHeaders) {
     const apiKey = (process.env.GROQ_API_KEY || '').trim();
     if (!apiKey) {
@@ -251,9 +259,9 @@ exports.handler = async (event) => {
                 const resp = await fetchWithTimeout(targetUrl, { method: 'GET' }, DEFAULT_TIMEOUT_MS);
                 const text = await resp.text();
 
-                // Jika GAS mengembalikan halaman HTML error (mis. limit concurrent execution), failover ke node berikutnya
-                if (!resp.ok || !isValidJsonPayload(text)) {
-                    lastError = `Node ${nodeIndex + 1} invalid response (HTTP ${resp.status})`;
+                // Jika GAS mengembalikan halaman HTML error atau pesan kuota limit, failover ke node berikutnya
+                if (!resp.ok || !isValidJsonPayload(text) || isGasQuotaError(text)) {
+                    lastError = `Node ${nodeIndex + 1} invalid/quota response (HTTP ${resp.status})`;
                     continue;
                 }
 

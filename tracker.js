@@ -150,11 +150,29 @@ function getAllRecordsWithCache_(bypassCache) {
 
     if (!bypassCache) {
         try {
-            const cachedStr = cache.get(CONFIG.CACHE_KEY);
-            if (cachedStr) {
-                const parsed = JSON.parse(cachedStr);
-                if (Array.isArray(parsed)) {
-                    return { records: parsed, fromCache: true };
+            const metaRaw = cache.get(CONFIG.CACHE_KEY + '_META');
+            if (metaRaw) {
+                const meta = JSON.parse(metaRaw);
+                if (meta && meta.count > 0) {
+                    const keys = [];
+                    for (let i = 0; i < meta.count; i++) keys.push(CONFIG.CACHE_KEY + '_CHUNK_' + i);
+                    const chunkMap = cache.getAll(keys);
+                    let combined = '';
+                    let complete = true;
+                    for (let i = 0; i < meta.count; i++) {
+                        const part = chunkMap[CONFIG.CACHE_KEY + '_CHUNK_' + i];
+                        if (part === undefined || part === null) {
+                            complete = false;
+                            break;
+                        }
+                        combined += part;
+                    }
+                    if (complete && combined) {
+                        const parsed = JSON.parse(combined);
+                        if (Array.isArray(parsed)) {
+                            return { records: parsed, fromCache: true };
+                        }
+                    }
                 }
             }
         } catch (e) {
@@ -214,14 +232,19 @@ function getAllRecordsWithCache_(bypassCache) {
 
     records.reverse();
 
-    // Simpan ke CacheService jika ukuran payload masih di bawah batas 100KB
+    // Simpan ke CacheService dengan chunking 90KB agar aman dari limit 100KB/key
     try {
+        const CHUNK_SIZE = 90000;
         const serialized = JSON.stringify(records);
-        if (serialized.length < 95000) {
-            cache.put(CONFIG.CACHE_KEY, serialized, CONFIG.CACHE_TTL_SECONDS);
+        const totalChunks = Math.ceil(serialized.length / CHUNK_SIZE) || 1;
+        const toStore = {};
+        for (let i = 0; i < totalChunks; i++) {
+            toStore[CONFIG.CACHE_KEY + '_CHUNK_' + i] = serialized.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
         }
+        toStore[CONFIG.CACHE_KEY + '_META'] = JSON.stringify({ count: totalChunks });
+        cache.putAll(toStore, CONFIG.CACHE_TTL_SECONDS);
     } catch (e) {
-        // Abaikan jika ukuran melebihi batas CacheService
+        // Abaikan jika gagal menulis cache
     }
 
     return { records: records, fromCache: false };

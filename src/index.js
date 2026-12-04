@@ -49,6 +49,14 @@ function isValidJsonPayload(text) {
     return trimmed.startsWith('{') || trimmed.startsWith('[');
 }
 
+function isGasQuotaError(text) {
+    const t = String(text || '');
+    return t.includes('Service invoked too many times') ||
+        t.includes('too many scripts running simultaneously') ||
+        t.includes('Exceeded maximum execution time') ||
+        t.includes('Service using too much computer time');
+}
+
 function jsonResponse(bodyObj, status = 200, extraHeaders = {}) {
     return new Response(typeof bodyObj === 'string' ? bodyObj : JSON.stringify(bodyObj), {
         status,
@@ -224,8 +232,8 @@ async function handleApiGateway(request, env, ctx) {
                 const resp = await fetchWithTimeout(targetUrl, { method: 'GET' }, DEFAULT_TIMEOUT_MS);
                 const text = await resp.text();
 
-                if (!resp.ok || !isValidJsonPayload(text)) {
-                    lastError = `Node ${nodeIndex + 1} invalid response (HTTP ${resp.status})`;
+                if (!resp.ok || !isValidJsonPayload(text) || isGasQuotaError(text)) {
+                    lastError = `Node ${nodeIndex + 1} invalid/quota response (HTTP ${resp.status})`;
                     continue;
                 }
 
